@@ -43,28 +43,28 @@ Goal: prove the riskiest media pieces before building the full app.
 - [x] Build a minimal Electron app window.
 - [x] Implement source listing for displays and windows.
 - [ ] Implement current Electron `getDisplayMedia` capture flow.
-- [ ] Record a full display for 30 seconds at 1080p.
+- [x] Record a full display for 30 seconds at 1080p.
 - [ ] Record a full display for 5 minutes at 1080p.
 - [ ] Record a single window.
 - [ ] Record a selected rectangular area.
 - [ ] Test capture on a Retina display.
 - [ ] Test capture on a non-primary display.
 - [ ] Test capture with multiple monitors attached.
-- [ ] Save raw video into a local project/spike folder.
+- [x] Save raw video into a local project/spike folder.
 - [ ] Confirm raw video opens in QuickTime.
-- [ ] Confirm raw video probes correctly with FFmpeg.
-- [ ] Measure dropped frames or obvious stutter.
+- [x] Confirm raw video probes correctly with FFmpeg.
+- [x] Measure dropped frames or obvious stutter.
 - [ ] Record capture bounds and display scale factor in metadata.
 - [ ] Document whether pure Electron capture is acceptable for MVP.
 
 ### 0.3 Microphone Validation
 
-- [ ] Request microphone permission.
+- [x] Request microphone permission.
 - [ ] Detect missing microphone permission.
-- [ ] Record microphone audio with screen video.
-- [ ] Record microphone as a separate file or separate track.
+- [x] Record microphone audio with screen video.
+- [x] Record microphone as a separate file or separate track.
 - [ ] Mux microphone audio with screen video using FFmpeg.
-- [ ] Test built-in microphone.
+- [x] Test built-in microphone.
 - [ ] Test Bluetooth/AirPods microphone if available.
 - [ ] Check 5-minute audio/video drift.
 - [ ] Document mic drift result in the Phase 0 report.
@@ -86,18 +86,18 @@ Goal: prove the riskiest media pieces before building the full app.
 
 - [ ] Add global cursor movement logging.
 - [ ] Add global click logging.
-- [ ] Add scroll logging.
+- [x] Add scroll logging.
 - [ ] Add keypress logging for future shortcut overlays, if safe.
-- [ ] Use monotonic timestamps relative to recording start.
-- [ ] Confirm event hooks start cleanly.
-- [ ] Confirm event hooks stop cleanly.
+- [x] Use monotonic timestamps relative to recording start.
+- [x] Confirm event hooks start cleanly.
+- [x] Confirm event hooks stop cleanly.
 - [ ] Test fast cursor motion.
 - [ ] Test clicks near capture edges.
 - [ ] Test dragging.
-- [ ] Test scroll wheel events.
+- [x] Test scroll wheel events.
 - [ ] Test multi-monitor cursor movement.
-- [ ] Store event logs in project/spike metadata.
-- [ ] Document event fidelity result.
+- [x] Store event logs in project/spike metadata.
+- [x] Document event fidelity result.
 
 ### 0.6 Coordinate Mapping Validation
 

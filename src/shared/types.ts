@@ -94,6 +94,13 @@ export interface RuntimeVersions {
   v8: string
 }
 
+export interface PermissionStatusSnapshot {
+  microphone: string
+  camera: string
+  screen: string
+  accessibilityTrusted: boolean
+}
+
 export interface Rect {
   x: number
   y: number

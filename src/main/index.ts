@@ -1,4 +1,13 @@
-import { app, BrowserWindow, desktopCapturer, ipcMain, screen, session, shell } from 'electron'
+import {
+  app,
+  BrowserWindow,
+  desktopCapturer,
+  ipcMain,
+  screen,
+  session,
+  shell,
+  systemPreferences
+} from 'electron'
 import fs from 'node:fs/promises'
 import path from 'node:path'
 import { performance } from 'node:perf_hooks'
@@ -10,6 +19,7 @@ import type {
   KeySample,
   Phase0RecordingPayload,
   Phase0SaveResult,
+  PermissionStatusSnapshot,
   PreferredSourceRequest,
   ScrollSample
 } from '../shared/types'
@@ -26,6 +36,7 @@ class InputTracker {
   private hookAvailable = false
   private fallbackUsed = false
   private error: string | undefined
+  private runId = 0
   private readonly log: InputEventLog = {
     cursor: [],
     clicks: [],
@@ -38,8 +49,9 @@ class InputTracker {
     }
   }
 
-  async start(): Promise<void> {
+  start(): void {
     this.stop()
+    const currentRunId = ++this.runId
     this.startedAtPerformanceMs = performance.now()
     this.log.cursor = []
     this.log.clicks = []
@@ -63,24 +75,12 @@ class InputTracker {
       })
     }, 16)
 
-    try {
-      const module = await import('uiohook-napi')
-      this.hook = module.uIOhook
-      this.hook.on('mousedown', this.handleMouseDown)
-      this.hook.on('wheel', this.handleWheel)
-      this.hook.on('keydown', this.handleKeyDown)
-      this.hook.start()
-      this.hookAvailable = true
-      this.log.tracker.hookAvailable = true
-    } catch (error) {
-      this.fallbackUsed = true
-      this.error = error instanceof Error ? error.message : String(error)
-      this.log.tracker.fallbackUsed = true
-      this.log.tracker.error = this.error
-    }
+    this.startNativeHook(currentRunId)
   }
 
   stop(): InputEventLog {
+    this.runId++
+
     if (this.cursorTimer) {
       clearInterval(this.cursorTimer)
       this.cursorTimer = null
@@ -89,6 +89,7 @@ class InputTracker {
     if (this.hook) {
       try {
         this.hook.off?.('mousedown', this.handleMouseDown)
+        this.hook.off?.('click', this.handleMouseDown)
         this.hook.off?.('wheel', this.handleWheel)
         this.hook.off?.('keydown', this.handleKeyDown)
         this.hook.stop?.()
@@ -107,6 +108,48 @@ class InputTracker {
     return structuredClone(this.log)
   }
 
+  private startNativeHook(runId: number): void {
+    if (process.platform === 'darwin' && !systemPreferences.isTrustedAccessibilityClient(false)) {
+      this.fallbackUsed = true
+      this.error = 'macOS Accessibility permission is not trusted; global click/key hooks are unavailable.'
+      this.log.tracker.fallbackUsed = true
+      this.log.tracker.error = this.error
+      return
+    }
+
+    const timeout = setTimeout(() => {
+      if (runId !== this.runId || this.hookAvailable) return
+      this.fallbackUsed = true
+      this.error = 'uiohook-napi did not initialize within 750ms; using cursor polling fallback.'
+      this.log.tracker.fallbackUsed = true
+      this.log.tracker.error = this.error
+    }, 750)
+
+    void import('uiohook-napi')
+      .then((module) => {
+        clearTimeout(timeout)
+        if (runId !== this.runId) return
+
+        this.hook = module.uIOhook
+        this.hook.on('mousedown', this.handleMouseDown)
+        this.hook.on('click', this.handleMouseDown)
+        this.hook.on('wheel', this.handleWheel)
+        this.hook.on('keydown', this.handleKeyDown)
+        this.hook.start()
+        this.hookAvailable = true
+        this.log.tracker.hookAvailable = true
+      })
+      .catch((error) => {
+        clearTimeout(timeout)
+        if (runId !== this.runId) return
+
+        this.fallbackUsed = true
+        this.error = error instanceof Error ? error.message : String(error)
+        this.log.tracker.fallbackUsed = true
+        this.log.tracker.error = this.error
+      })
+  }
+
   private elapsedSeconds(): number {
     return (performance.now() - this.startedAtPerformanceMs) / 1000
   }
@@ -118,6 +161,17 @@ class InputTracker {
       globalY: event.y,
       button: mapMouseButton(event.button)
     }
+    const previous = this.log.clicks.at(-1)
+    if (
+      previous &&
+      Math.abs(previous.t - sample.t) < 0.05 &&
+      previous.globalX === sample.globalX &&
+      previous.globalY === sample.globalY &&
+      previous.button === sample.button
+    ) {
+      return
+    }
+
     this.log.clicks.push(sample)
   }
 
@@ -208,6 +262,18 @@ function setupIpc(): void {
     v8: process.versions.v8
   }))
 
+  ipcMain.handle('permissions:get-status', (): PermissionStatusSnapshot => {
+    return {
+      microphone: getMediaAccessStatus('microphone'),
+      camera: getMediaAccessStatus('camera'),
+      screen: getMediaAccessStatus('screen' as never),
+      accessibilityTrusted:
+        process.platform === 'darwin'
+          ? systemPreferences.isTrustedAccessibilityClient(false)
+          : true
+    }
+  })
+
   ipcMain.handle('capture:list-sources', async (): Promise<CaptureSource[]> => {
     const sources = await desktopCapturer.getSources({
       types: ['screen', 'window'],
@@ -228,8 +294,8 @@ function setupIpc(): void {
     preferredSource = request
   })
 
-  ipcMain.handle('input:start-log', async () => {
-    await inputTracker.start()
+  ipcMain.handle('input:start-log', () => {
+    inputTracker.start()
   })
 
   ipcMain.handle('input:stop-log', () => inputTracker.stop())
@@ -277,6 +343,14 @@ function setupIpc(): void {
   ipcMain.handle('file:reveal', (_event, filePath: string) => {
     shell.showItemInFolder(filePath)
   })
+}
+
+function getMediaAccessStatus(mediaType: 'microphone' | 'camera' | never): string {
+  try {
+    return systemPreferences.getMediaAccessStatus(mediaType)
+  } catch (error) {
+    return error instanceof Error ? `unavailable: ${error.message}` : 'unavailable'
+  }
 }
 
 function toBuffer(data: ArrayBuffer | Uint8Array): Buffer {

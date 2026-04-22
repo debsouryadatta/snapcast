@@ -3,6 +3,7 @@ import ReactDOM from 'react-dom/client'
 import type {
   CaptureSource,
   InputEventLog,
+  PermissionStatusSnapshot,
   Phase0SaveResult,
   RuntimeVersions,
   SerializedBlob
@@ -39,6 +40,7 @@ function App(): React.JSX.Element {
   const [status, setStatus] = useState<RecordingStatus>('idle')
   const [error, setError] = useState('')
   const [versions, setVersions] = useState<RuntimeVersions | null>(null)
+  const [permissions, setPermissions] = useState<PermissionStatusSnapshot | null>(null)
   const [durationMs, setDurationMs] = useState(0)
   const [savedRecording, setSavedRecording] = useState<SavedRecordingState | null>(null)
 
@@ -55,8 +57,12 @@ function App(): React.JSX.Element {
   )
 
   const refreshSources = useCallback(async () => {
-    const nextSources = await window.snapcast.listSources()
+    const [nextSources, nextPermissions] = await Promise.all([
+      window.snapcast.listSources(),
+      window.snapcast.getPermissionStatus()
+    ])
     setSources(nextSources)
+    setPermissions(nextPermissions)
     setSelectedSourceId((current) => current || nextSources[0]?.id || '')
   }, [])
 
@@ -181,6 +187,7 @@ function App(): React.JSX.Element {
       })
 
       setSavedRecording({ result, inputEvents })
+      setPermissions(await window.snapcast.getPermissionStatus())
       setStatus('saved')
     } catch (nextError) {
       setError(formatError(nextError))
@@ -251,6 +258,14 @@ function App(): React.JSX.Element {
         <aside className="panel controls-panel">
           <p className="eyebrow">Step 2</p>
           <h2>Record test</h2>
+
+          {permissions ? (
+            <div className="permission-grid" aria-label="Permission status">
+              <span>Mic: {permissions.microphone}</span>
+              <span>Screen: {permissions.screen}</span>
+              <span>Accessibility: {permissions.accessibilityTrusted ? 'trusted' : 'not trusted'}</span>
+            </div>
+          ) : null}
 
           <label className="toggle-row">
             <input

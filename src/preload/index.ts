@@ -4,12 +4,15 @@ import type {
   InputEventLog,
   Phase0RecordingPayload,
   Phase0SaveResult,
+  PermissionStatusSnapshot,
   PreferredSourceRequest,
   RuntimeVersions
 } from '../shared/types'
 
 const api = {
   getRuntimeVersions: (): Promise<RuntimeVersions> => ipcRenderer.invoke('runtime:get-versions'),
+  getPermissionStatus: (): Promise<PermissionStatusSnapshot> =>
+    ipcRenderer.invoke('permissions:get-status'),
   listSources: (): Promise<CaptureSource[]> => ipcRenderer.invoke('capture:list-sources'),
   setPreferredSource: (request: PreferredSourceRequest): Promise<void> =>
     ipcRenderer.invoke('capture:set-preferred-source', request),

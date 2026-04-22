@@ -34,23 +34,23 @@ Created: 2026-04-22
 
 Record observations here after testing:
 
-- 30-second display capture:
+- 30-second display capture: succeeded on 2026-04-22, saved to `/Users/debsouryadatta/Library/Application Support/snapcast/phase-0-recordings/2026-04-22T11-20-46-157Z`.
 - 5-minute display capture:
 - Window capture:
 - Area capture:
-- Retina display:
+- Retina display: sample recorded at 3024 x 1964 VP9 from built-in Retina display.
 - Multi-monitor:
 - QuickTime playback:
-- FFmpeg probe:
+- FFmpeg probe: succeeded for `screen.webm`; video stream is VP9, 3024x1964, about 58 fps. FFmpeg reported non-monotonic DTS warnings during null decode, so timestamp stability needs follow-up.
 
 ---
 
 ## Microphone Findings
 
-- Built-in mic:
+- Built-in mic: `mic.webm` saved successfully.
 - Bluetooth mic:
 - 5-minute drift:
-- Permission behavior:
+- Permission behavior: microphone capture worked in dev Electron app for the 30-second sample.
 
 ---
 
@@ -65,11 +65,11 @@ Record observations here after testing:
 
 ## Cursor And Input Findings
 
-- Cursor sample quality:
-- Click logging:
-- Scroll logging:
+- Cursor sample quality: cursor polling captured 1661 samples over a 30.9-second recording.
+- Click logging: 0 click samples captured in both 30.9-second and 17.9-second automated samples despite Accessibility being trusted. `uiohook-napi` reports hook startup, but click events remain unvalidated and need a follow-up with physical mouse input or alternate native hook path.
+- Scroll logging: second sample captured 37 native scroll events, so the hook is receiving at least some global input event types.
 - Keyboard logging:
-- Hook fallback behavior:
+- Hook fallback behavior: first implementation could block recording during hook startup; changed hook startup to best-effort background initialization with cursor polling fallback and explicit Accessibility status display.
 - Multi-monitor behavior:
 
 ---
