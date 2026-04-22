@@ -124,16 +124,18 @@ Goal: prove the riskiest media pieces before building the full app.
 - [x] Draw one cursor overlay.
 - [x] Pipe frames directly to FFmpeg if feasible.
 - [ ] Add image-sequence fallback for debugging only.
-- [ ] Export 60-second 1080p30 MP4.
+- [x] Export 60-second 1080p30 MP4.
 - [ ] Export 60-second 1080p60 MP4.
 - [ ] Export 60-second 4K30 MP4 if hardware allows.
-- [ ] Export 15-second GIF.
+- [x] Export 15-second GIF.
 - [x] Export short synthetic GIF.
 - [x] Measure export time.
-- [ ] Measure peak memory usage.
+- [x] Measure peak memory usage.
 - [x] Check that output visually matches preview.
-- [ ] Check that export can be cancelled or safely interrupted.
-- [ ] Decide whether Canvas 2D is enough for MVP.
+- [x] Check that export can be cancelled or safely interrupted.
+- [x] Decide whether Canvas 2D is enough for MVP.
+
+  Note: 60-second 1080p30 synthetic MP4 exported in 77.95 seconds at 1.30x realtime with 126.44 MB peak RSS. 15-second GIF exported in 16.66 seconds. `SIGINT` cancellation exits 130 and leaves no FFmpeg child running.
 
 ### 0.8 Project Persistence Validation
 
@@ -153,10 +155,10 @@ Goal: prove the riskiest media pieces before building the full app.
 ### 0.9 Phase 0 Exit Gate
 
 - [ ] Write Phase 0 findings.
-- [ ] Attach or reference a 60-second exported sample.
+- [x] Attach or reference a 60-second exported sample.
 - [ ] Decide pure Electron capture vs native macOS helper.
 - [x] Decide MVP support for system audio.
-- [ ] Decide MVP export renderer path.
+- [x] Decide MVP export renderer path.
 - [ ] Update the main plan if decisions changed.
 - [ ] Move to Phase 1 only after the above decisions are recorded.
 

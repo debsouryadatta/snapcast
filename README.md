@@ -20,6 +20,8 @@ Implemented so far:
   tracking.
 - Recorder/Editor app shell with top bar, editor preview area, settings panel,
   timeline band, and recent-project reopening.
+- Export spike metrics for 60-second 1080p MP4, 15-second GIF, peak RSS, and
+  process-level cancellation.
 - Runtime environment report template.
 - Coordinate mapping utility with tests for Retina, window, area, multi-monitor,
   and crop cases.

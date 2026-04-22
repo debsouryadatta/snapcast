@@ -25,7 +25,7 @@ Created: 2026-04-22
 
 - [ ] Is pure Electron capture acceptable for MVP?
 - [x] Is system audio MVP, P1, or native-helper only?
-- [ ] Is Canvas 2D export acceptable for MVP?
+- [x] Is Canvas 2D export acceptable for MVP?
 - [ ] Do we need `native/macos-capture-helper` before Phase 1?
 
 ---
@@ -81,18 +81,20 @@ Record observations here after testing:
 
 - Synthetic raw-frame pipe: succeeded on 2026-04-22 with `npm run phase0:export-spike -- --duration=5 --width=1280 --height=720 --fps=30`.
 - 720p30 synthetic MP4: 5.0-second H.264 output, 150 frames, exported in 0.90 seconds for MP4 encode and 1.84 seconds total including GIF.
+- 1080p30: 60.0-second H.264 output succeeded at `exports/phase0-spike/synthetic-1920x1080-30fps-2026-04-22T12-00-32-978Z.mp4`; 77.95 seconds total, 1.30x realtime, 126.44 MB peak RSS.
 - 1080p60:
 - 4K30:
-- GIF: 5.0-second 960x540/15fps GIF generated successfully from synthetic MP4.
-- Peak memory:
-- Cancel behavior: not implemented yet.
+- GIF: 15.0-second 960x540/15fps GIF generated at `exports/phase0-spike/synthetic-1280x720-30fps-2026-04-22T12-02-02-149Z.gif`; 16.66 seconds total, 5.43 MB output, 124.13 MB peak RSS.
+- Peak memory: measured in the export script; 60-second 1080p30 MP4 peaked at 126.44 MB RSS.
+- Cancel behavior: `SIGINT` now kills the active FFmpeg child, removes the in-progress MP4, exits 130, and leaves no export/FFmpeg process running.
+- Decision: the MVP export path can use a shared JS/Canvas-style compositor that pipes raw frames into native FFmpeg. Keep WebGL/WebCodecs as later optimizations only if preview/export parity or 1080p60/4K metrics fail.
 
 ---
 
 ## Exit Gate
 
-- [ ] 60-second exported sample exists.
+- [x] 60-second exported sample exists.
 - [ ] Capture decision documented.
 - [x] Audio decision documented.
-- [ ] Export decision documented.
+- [x] Export decision documented.
 - [ ] Main plan updated if needed.

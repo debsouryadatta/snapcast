@@ -10,19 +10,32 @@ const width = Number(args.width ?? 1280)
 const height = Number(args.height ?? 720)
 const fps = Number(args.fps ?? 30)
 const duration = Number(args.duration ?? 5)
+const includeGif = args.gif !== 'false'
 const totalFrames = Math.max(1, Math.round(duration * fps))
 const outputDir = path.resolve(args.output ?? 'exports/phase0-spike')
 const stamp = new Date().toISOString().replace(/[:.]/g, '-')
 const mp4Path = path.join(outputDir, `synthetic-${width}x${height}-${fps}fps-${stamp}.mp4`)
-const gifPath = path.join(outputDir, `synthetic-${width}x${height}-${fps}fps-${stamp}.gif`)
+const gifPath = includeGif
+  ? path.join(outputDir, `synthetic-${width}x${height}-${fps}fps-${stamp}.gif`)
+  : undefined
 const metricsPath = path.join(outputDir, `synthetic-${width}x${height}-${fps}fps-${stamp}.json`)
+let activeFfmpegProcess = null
+let cancelled = false
+let peakRssBytes = process.memoryUsage().rss
+
+process.once('SIGINT', () => {
+  cancelled = true
+  activeFfmpegProcess?.kill('SIGINT')
+})
 
 await fs.mkdir(outputDir, { recursive: true })
 
 const startedAt = performance.now()
 await encodeMp4()
 const mp4FinishedAt = performance.now()
-await encodeGif()
+if (includeGif) {
+  await encodeGif()
+}
 const finishedAt = performance.now()
 
 const metrics = {
@@ -33,9 +46,12 @@ const metrics = {
   totalFrames,
   mp4Path,
   gifPath,
+  mp4SizeMb: await fileSizeMb(mp4Path),
+  gifSizeMb: gifPath ? await fileSizeMb(gifPath) : undefined,
   mp4Seconds: roundSeconds(mp4FinishedAt - startedAt),
   totalSeconds: roundSeconds(finishedAt - startedAt),
   realtimeMultiplier: roundNumber((finishedAt - startedAt) / 1000 / duration),
+  peakRssMb: bytesToMb(peakRssBytes),
   generatedAt: new Date().toISOString()
 }
 
@@ -68,21 +84,42 @@ async function encodeMp4() {
     '+faststart',
     mp4Path
   ])
+  activeFfmpegProcess = ffmpegProcess
 
   let stderr = ''
+  let stdinError = null
   ffmpegProcess.stderr.on('data', (chunk) => {
     stderr += chunk.toString()
   })
+  ffmpegProcess.stdin.on('error', (error) => {
+    stdinError = error
+  })
 
   for (let frame = 0; frame < totalFrames; frame++) {
+    if (cancelled) break
     const buffer = renderFrame(frame / fps)
-    if (!ffmpegProcess.stdin.write(buffer)) {
-      await once(ffmpegProcess.stdin, 'drain')
+    recordMemory()
+    try {
+      if (!ffmpegProcess.stdin.write(buffer)) {
+        await once(ffmpegProcess.stdin, 'drain')
+      }
+    } catch (error) {
+      if (!cancelled) throw error
+      break
     }
+    if (stdinError && !cancelled) throw stdinError
   }
 
-  ffmpegProcess.stdin.end()
+  if (!ffmpegProcess.stdin.destroyed) {
+    ffmpegProcess.stdin.end()
+  }
   const [exitCode] = await once(ffmpegProcess, 'close')
+  activeFfmpegProcess = null
+  if (cancelled) {
+    await fs.rm(mp4Path, { force: true })
+    console.error('Export cancelled.')
+    process.exit(130)
+  }
   if (exitCode !== 0) {
     throw new Error(`FFmpeg MP4 export failed with code ${exitCode}\n${stderr}`)
   }
@@ -227,9 +264,23 @@ function roundNumber(value) {
 
 async function runFfmpeg(args) {
   const result = cp.spawnSync(ffmpeg, args, { encoding: 'utf8' })
+  recordMemory()
   if (result.status !== 0) {
     throw new Error(`FFmpeg failed with code ${result.status}\n${result.stderr}`)
   }
+}
+
+function recordMemory() {
+  peakRssBytes = Math.max(peakRssBytes, process.memoryUsage().rss)
+}
+
+async function fileSizeMb(filePath) {
+  const stats = await fs.stat(filePath)
+  return bytesToMb(stats.size)
+}
+
+function bytesToMb(bytes) {
+  return Math.round((bytes / 1024 / 1024) * 100) / 100
 }
 
 function parseArgs(argv) {

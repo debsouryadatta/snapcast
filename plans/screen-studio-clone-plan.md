@@ -329,6 +329,17 @@ Acceptance criteria:
 - Export progress is measurable and cancellable.
 - Final output visually matches preview.
 
+Current Phase 0 status:
+
+- 60-second 1080p30 synthetic MP4 succeeded on 2026-04-22 in 77.95 seconds
+  total, or 1.30x realtime, with 126.44 MB peak RSS.
+- 15-second GIF export succeeded from the same raw-frame pipeline in 16.66
+  seconds total.
+- `SIGINT` cancellation now terminates the active FFmpeg child and exits 130.
+- MVP export direction: shared JS/Canvas-style compositor math piping raw frames
+  to native FFmpeg. Revisit WebGL/WebCodecs only if preview/export parity,
+  1080p60, or 4K metrics fail.
+
 ### Spike 5 - Project Persistence
 
 Goal: define the project file format early.
