@@ -181,7 +181,16 @@ function App(): React.JSX.Element {
           startedAtUnixMs: startedAtUnixMsRef.current,
           stoppedAtUnixMs,
           durationMs: stoppedAtUnixMs - startedAtUnixMsRef.current,
-          userAgent: navigator.userAgent
+          userAgent: navigator.userAgent,
+          capture: {
+            sourceType: selectedSource.kind === 'screen' ? 'display' : 'window',
+            sourceId: selectedSource.id,
+            sourceName: selectedSource.name,
+            bounds: selectedSource.bounds,
+            scaleFactor: selectedSource.scaleFactor,
+            fps: 60,
+            startedAtMonotonicMs: 0
+          }
         },
         inputEvents
       })

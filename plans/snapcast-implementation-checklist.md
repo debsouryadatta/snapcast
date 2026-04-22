@@ -34,27 +34,27 @@ Goal: prove the riskiest media pieces before building the full app.
 - [x] Confirm Node, npm/pnpm, Electron, and FFmpeg versions.
 - [ ] Add a small `spikes/` or `experiments/` workspace if needed.
 - [x] Add a short `phase-0-report.md` file for decisions and measurements.
-- [ ] Define supported macOS versions for the first test pass.
-- [ ] Define test hardware details: Apple Silicon/Intel, display setup, OS version.
-- [ ] Add a sample output folder that is ignored by git.
+- [x] Define supported macOS versions for the first test pass.
+- [x] Define test hardware details: Apple Silicon/Intel, display setup, OS version.
+- [x] Add a sample output folder that is ignored by git.
 
 ### 0.2 Capture Pipeline Validation
 
 - [x] Build a minimal Electron app window.
 - [x] Implement source listing for displays and windows.
-- [ ] Implement current Electron `getDisplayMedia` capture flow.
+- [x] Implement current Electron `getDisplayMedia` capture flow.
 - [x] Record a full display for 30 seconds at 1080p.
 - [ ] Record a full display for 5 minutes at 1080p.
 - [ ] Record a single window.
 - [ ] Record a selected rectangular area.
-- [ ] Test capture on a Retina display.
+- [x] Test capture on a Retina display.
 - [ ] Test capture on a non-primary display.
 - [ ] Test capture with multiple monitors attached.
 - [x] Save raw video into a local project/spike folder.
 - [ ] Confirm raw video opens in QuickTime.
 - [x] Confirm raw video probes correctly with FFmpeg.
 - [x] Measure dropped frames or obvious stutter.
-- [ ] Record capture bounds and display scale factor in metadata.
+- [x] Record capture bounds and display scale factor in metadata.
 - [ ] Document whether pure Electron capture is acceptable for MVP.
 
 ### 0.3 Microphone Validation
@@ -71,7 +71,7 @@ Goal: prove the riskiest media pieces before building the full app.
 
 ### 0.4 System Audio Validation
 
-- [ ] Add `NSAudioCaptureUsageDescription` to the test app.
+- [x] Add `NSAudioCaptureUsageDescription` to the test app.
 - [ ] Request/detect system audio capture permission where required.
 - [ ] Attempt all-app system audio capture.
 - [ ] Test behavior when permission is missing.
@@ -141,9 +141,9 @@ Goal: prove the riskiest media pieces before building the full app.
 - [x] Save capture metadata.
 - [x] Save event logs.
 - [x] Save render settings.
-- [ ] Close and reopen a spike project.
+- [x] Close and reopen a spike project.
 - [x] Add schema version field.
-- [ ] Write one migration placeholder.
+- [x] Write one migration placeholder.
 - [ ] Document project persistence decision.
 
 ### 0.9 Phase 0 Exit Gate

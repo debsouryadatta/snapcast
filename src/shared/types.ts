@@ -6,6 +6,8 @@ export interface CaptureSource {
   kind: CaptureSourceKind
   thumbnailDataUrl: string
   displayId?: string
+  bounds?: Rect
+  scaleFactor?: number
 }
 
 export interface PreferredSourceRequest {
@@ -71,6 +73,7 @@ export interface Phase0RecordingMetadata {
   stoppedAtUnixMs: number
   durationMs: number
   userAgent: string
+  capture?: Partial<CaptureMetadata>
 }
 
 export interface Phase0RecordingPayload {

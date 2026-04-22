@@ -49,10 +49,13 @@ export async function savePhase0ProjectBundle(
       micAudioPath: micPath ? relativeToProject(folderPath, micPath) : undefined,
       duration: payload.metadata.durationMs / 1000,
       capture: {
-        sourceType: payload.metadata.sourceKind === 'screen' ? 'display' : 'window',
+        ...payload.metadata.capture,
+        sourceType:
+          payload.metadata.capture?.sourceType ??
+          (payload.metadata.sourceKind === 'screen' ? 'display' : 'window'),
         sourceId: payload.metadata.sourceId,
         sourceName: payload.metadata.sourceName,
-        fps: 60
+        fps: payload.metadata.capture?.fps ?? 60
       },
       inputEventsPath: relativeToProject(folderPath, inputEventsPath),
       inputEventSummary: summarizeInputEvents(payload.inputEvents)

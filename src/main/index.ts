@@ -280,14 +280,21 @@ function setupIpc(): void {
       thumbnailSize: { width: 320, height: 180 },
       fetchWindowIcons: true
     })
+    const displays = screen.getAllDisplays()
 
-    return sources.map((source) => ({
-      id: source.id,
-      name: source.name,
-      kind: source.id.startsWith('screen:') ? 'screen' : 'window',
-      thumbnailDataUrl: source.thumbnail.toDataURL(),
-      displayId: source.display_id
-    }))
+    return sources.map((source) => {
+      const display = displays.find((candidate) => String(candidate.id) === source.display_id)
+
+      return {
+        id: source.id,
+        name: source.name,
+        kind: source.id.startsWith('screen:') ? 'screen' : 'window',
+        thumbnailDataUrl: source.thumbnail.toDataURL(),
+        displayId: source.display_id,
+        bounds: display?.bounds,
+        scaleFactor: display?.scaleFactor
+      }
+    })
   })
 
   ipcMain.handle('capture:set-preferred-source', (_event, request: PreferredSourceRequest) => {
