@@ -15,6 +15,7 @@ Implemented so far:
 - Recording experiment flow for screen, optional microphone, and optional system
   audio attempt.
 - Local saving of Phase 0 recording samples and input-event metadata.
+- Snapcast project bundle creation with `project.json`, media, and metadata.
 - Runtime environment report template.
 - Coordinate mapping utility with tests for Retina, window, area, multi-monitor,
   and crop cases.

@@ -305,6 +305,7 @@ function App(): React.JSX.Element {
             <div className="result-box">
               <h3>Saved Phase 0 sample</h3>
               <p>{savedRecording.result.folderPath}</p>
+              <p>Project: {savedRecording.result.projectPath}</p>
               <dl>
                 <div>
                   <dt>Cursor samples</dt>

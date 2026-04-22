@@ -85,6 +85,8 @@ export interface Phase0SaveResult {
   screenPath: string
   micPath?: string
   metadataPath: string
+  inputEventsPath: string
+  projectPath: string
 }
 
 export interface RuntimeVersions {

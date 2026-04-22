@@ -134,14 +134,14 @@ Goal: prove the riskiest media pieces before building the full app.
 
 ### 0.8 Project Persistence Validation
 
-- [ ] Draft initial project JSON schema.
-- [ ] Decide project bundle folder structure.
-- [ ] Save raw media paths in project metadata.
-- [ ] Save capture metadata.
-- [ ] Save event logs.
-- [ ] Save render settings.
+- [x] Draft initial project JSON schema.
+- [x] Decide project bundle folder structure.
+- [x] Save raw media paths in project metadata.
+- [x] Save capture metadata.
+- [x] Save event logs.
+- [x] Save render settings.
 - [ ] Close and reopen a spike project.
-- [ ] Add schema version field.
+- [x] Add schema version field.
 - [ ] Write one migration placeholder.
 - [ ] Document project persistence decision.
 

@@ -8,10 +8,10 @@ import {
   shell,
   systemPreferences
 } from 'electron'
-import fs from 'node:fs/promises'
 import path from 'node:path'
 import { performance } from 'node:perf_hooks'
 import { fileURLToPath } from 'node:url'
+import { savePhase0ProjectBundle } from './projects/projectBundle'
 import type {
   CaptureSource,
   ClickSample,
@@ -300,44 +300,8 @@ function setupIpc(): void {
 
   ipcMain.handle('input:stop-log', () => inputTracker.stop())
 
-  ipcMain.handle(
-    'phase0:save-recording',
-    async (_event, payload: Phase0RecordingPayload): Promise<Phase0SaveResult> => {
-      const folderName = new Date(payload.metadata.startedAtUnixMs)
-        .toISOString()
-        .replace(/[:.]/g, '-')
-      const folderPath = path.join(app.getPath('userData'), 'phase-0-recordings', folderName)
-      await fs.mkdir(folderPath, { recursive: true })
-
-      const screenPath = path.join(folderPath, payload.screen.name)
-      await fs.writeFile(screenPath, toBuffer(payload.screen.data))
-
-      let micPath: string | undefined
-      if (payload.mic) {
-        micPath = path.join(folderPath, payload.mic.name)
-        await fs.writeFile(micPath, toBuffer(payload.mic.data))
-      }
-
-      const metadataPath = path.join(folderPath, 'metadata.json')
-      await fs.writeFile(
-        metadataPath,
-        JSON.stringify(
-          {
-            ...payload.metadata,
-            inputEvents: payload.inputEvents
-          },
-          null,
-          2
-        )
-      )
-
-      return {
-        folderPath,
-        screenPath,
-        micPath,
-        metadataPath
-      }
-    }
+  ipcMain.handle('phase0:save-recording', async (_event, payload: Phase0RecordingPayload) =>
+    savePhase0ProjectBundle(app.getPath('userData'), payload)
   )
 
   ipcMain.handle('file:reveal', (_event, filePath: string) => {
@@ -351,14 +315,6 @@ function getMediaAccessStatus(mediaType: 'microphone' | 'camera' | never): strin
   } catch (error) {
     return error instanceof Error ? `unavailable: ${error.message}` : 'unavailable'
   }
-}
-
-function toBuffer(data: ArrayBuffer | Uint8Array): Buffer {
-  if (data instanceof Uint8Array) {
-    return Buffer.from(data)
-  }
-
-  return Buffer.from(new Uint8Array(data))
 }
 
 app.whenReady().then(() => {
