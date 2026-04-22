@@ -16,26 +16,43 @@ import type {
 } from '../shared/types'
 
 const api = {
-  getRuntimeVersions: (): Promise<RuntimeVersions> => ipcRenderer.invoke('runtime:get-versions'),
+  getRuntimeVersions: (): Promise<RuntimeVersions> => invoke('runtime:get-versions'),
   getPermissionStatus: (): Promise<PermissionStatusSnapshot> =>
-    ipcRenderer.invoke('permissions:get-status'),
-  listSources: (): Promise<CaptureSource[]> => ipcRenderer.invoke('capture:list-sources'),
+    invoke('permissions:get-status'),
+  openSystemSettings: (): Promise<void> => invoke('permissions:open-settings'),
+  listSources: (): Promise<CaptureSource[]> => invoke('capture:list-sources'),
   setPreferredSource: (request: PreferredSourceRequest): Promise<void> =>
-    ipcRenderer.invoke('capture:set-preferred-source', request),
-  startInputLog: (): Promise<void> => ipcRenderer.invoke('input:start-log'),
-  stopInputLog: (): Promise<InputEventLog> => ipcRenderer.invoke('input:stop-log'),
+    invoke('capture:set-preferred-source', request),
+  startInputLog: (): Promise<void> => invoke('input:start-log'),
+  stopInputLog: (): Promise<InputEventLog> => invoke('input:stop-log'),
   savePhase0Recording: (payload: Phase0RecordingPayload): Promise<Phase0SaveResult> =>
-    ipcRenderer.invoke('phase0:save-recording', payload),
+    invoke('phase0:save-recording', payload),
   createProject: (request: ProjectCreateRequest = {}): Promise<ProjectOpenResult> =>
-    ipcRenderer.invoke('project:create', request),
+    invoke('project:create', request),
   openProject: (projectPath: string): Promise<ProjectOpenResult> =>
-    ipcRenderer.invoke('project:open', projectPath),
+    invoke('project:open', projectPath),
   saveProject: (request: ProjectSaveRequest): Promise<ProjectOpenResult> =>
-    ipcRenderer.invoke('project:save', request),
-  listRecentProjects: (): Promise<RecentProject[]> => ipcRenderer.invoke('project:list-recents'),
-  revealPath: (filePath: string): Promise<void> => ipcRenderer.invoke('file:reveal', filePath)
+    invoke('project:save', request),
+  listRecentProjects: (): Promise<RecentProject[]> => invoke('project:list-recents'),
+  revealPath: (filePath: string): Promise<void> => invoke('file:reveal', filePath)
 }
 
 contextBridge.exposeInMainWorld('snapcast', api)
 
 export type SnapcastApi = typeof api
+
+async function invoke<T>(channel: string, ...args: unknown[]): Promise<T> {
+  try {
+    return await ipcRenderer.invoke(channel, ...args)
+  } catch (error) {
+    throw new Error(normalizeIpcError(error))
+  }
+}
+
+function normalizeIpcError(error: unknown): string {
+  if (error instanceof Error) {
+    return error.message.replace(/^Error invoking remote method '[^']+':\s*/, '')
+  }
+
+  return String(error)
+}

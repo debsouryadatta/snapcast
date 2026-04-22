@@ -270,6 +270,11 @@ h3 {
   color: #dfe4ee;
 }
 
+.permission-panel {
+  display: grid;
+  gap: 10px;
+}
+
 .permission-grid {
   display: grid;
   gap: 6px;
@@ -279,6 +284,19 @@ h3 {
   color: #cbd1dc;
   font-size: 12px;
   line-height: 1.35;
+}
+
+.permission-warning {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  gap: 10px;
+  border-radius: 8px;
+  padding: 10px;
+  background: rgba(255, 212, 89, 0.14);
+  color: #ffe8a3;
+  font-size: 12px;
+  line-height: 1.4;
 }
 
 .toggle-row input {

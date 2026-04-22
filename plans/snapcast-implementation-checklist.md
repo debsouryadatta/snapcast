@@ -198,8 +198,8 @@ Goal: create the real app foundation.
 - [ ] Expose recording APIs.
 - [ ] Expose export APIs.
 - [x] Expose permission APIs.
-- [ ] Validate IPC payloads.
-- [ ] Add error normalization for IPC failures.
+- [x] Validate IPC payloads.
+- [x] Add error normalization for IPC failures.
 - [x] Add tests or type checks for IPC contracts.
 
 ### 1.4 Renderer Foundation
@@ -266,12 +266,12 @@ Goal: record screen/window/area plus microphone into a project.
 
 ### 2.1 Permission UX
 
-- [ ] Add screen recording permission check.
-- [ ] Add microphone permission check.
-- [ ] Add camera permission check placeholder.
-- [ ] Add system audio permission check placeholder.
-- [ ] Add permission recovery screen.
-- [ ] Add button to open System Settings where possible.
+- [x] Add screen recording permission check.
+- [x] Add microphone permission check.
+- [x] Add camera permission check placeholder.
+- [x] Add system audio permission check placeholder.
+- [x] Add permission recovery screen.
+- [x] Add button to open System Settings where possible.
 - [ ] Add explanation that restart may be needed after permission changes.
 - [ ] Test missing screen recording permission.
 - [ ] Test missing microphone permission.

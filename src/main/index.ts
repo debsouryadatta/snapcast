@@ -269,12 +269,15 @@ function setupIpc(): void {
       microphone: getMediaAccessStatus('microphone'),
       camera: getMediaAccessStatus('camera'),
       screen: getMediaAccessStatus('screen' as never),
+      systemAudio: 'uses-screen-capture-permission',
       accessibilityTrusted:
         process.platform === 'darwin'
           ? systemPreferences.isTrustedAccessibilityClient(false)
           : true
     }
   })
+
+  ipcMain.handle('permissions:open-settings', () => openSystemSettings())
 
   ipcMain.handle('capture:list-sources', async (): Promise<CaptureSource[]> => {
     const sources = await desktopCapturer.getSources({
@@ -299,8 +302,8 @@ function setupIpc(): void {
     })
   })
 
-  ipcMain.handle('capture:set-preferred-source', (_event, request: PreferredSourceRequest) => {
-    preferredSource = request
+  ipcMain.handle('capture:set-preferred-source', (_event, request: unknown) => {
+    preferredSource = validatePreferredSourceRequest(request)
   })
 
   ipcMain.handle('input:start-log', () => {
@@ -309,26 +312,27 @@ function setupIpc(): void {
 
   ipcMain.handle('input:stop-log', () => inputTracker.stop())
 
-  ipcMain.handle('phase0:save-recording', async (_event, payload: Phase0RecordingPayload) =>
-    savePhase0ProjectBundle(app.getPath('userData'), payload)
+  ipcMain.handle('phase0:save-recording', async (_event, payload: unknown) => {
+    return savePhase0ProjectBundle(app.getPath('userData'), validatePhase0RecordingPayload(payload))
+  })
+
+  ipcMain.handle('project:create', (_event, request: unknown = {}) =>
+    createBlankProject(app.getPath('userData'), validateProjectCreateRequest(request))
   )
 
-  ipcMain.handle('project:create', (_event, request: ProjectCreateRequest = {}) =>
-    createBlankProject(app.getPath('userData'), request)
+  ipcMain.handle('project:open', (_event, projectPath: unknown) =>
+    openProject(app.getPath('userData'), validateString(projectPath, 'projectPath'))
   )
 
-  ipcMain.handle('project:open', (_event, projectPath: string) =>
-    openProject(app.getPath('userData'), projectPath)
-  )
-
-  ipcMain.handle('project:save', (_event, request: ProjectSaveRequest) =>
-    saveProject(app.getPath('userData'), request.projectPath, request.project)
-  )
+  ipcMain.handle('project:save', (_event, request: unknown) => {
+    const saveRequest = validateProjectSaveRequest(request)
+    return saveProject(app.getPath('userData'), saveRequest.projectPath, saveRequest.project)
+  })
 
   ipcMain.handle('project:list-recents', () => listRecentProjects(app.getPath('userData')))
 
-  ipcMain.handle('file:reveal', (_event, filePath: string) => {
-    shell.showItemInFolder(filePath)
+  ipcMain.handle('file:reveal', (_event, filePath: unknown) => {
+    shell.showItemInFolder(validateString(filePath, 'filePath'))
   })
 }
 
@@ -337,6 +341,76 @@ function getMediaAccessStatus(mediaType: 'microphone' | 'camera' | never): strin
     return systemPreferences.getMediaAccessStatus(mediaType)
   } catch (error) {
     return error instanceof Error ? `unavailable: ${error.message}` : 'unavailable'
+  }
+}
+
+async function openSystemSettings(): Promise<void> {
+  if (process.platform === 'darwin') {
+    const result = await shell.openPath('/System/Applications/System Settings.app')
+    if (!result) return
+
+    await shell.openPath('/System/Applications/System Preferences.app')
+    return
+  }
+
+  await shell.openExternal('app-settings:')
+}
+
+function validatePreferredSourceRequest(value: unknown): PreferredSourceRequest {
+  assertObject(value, 'preferred source request')
+  return {
+    sourceId: validateString(value.sourceId, 'sourceId'),
+    includeSystemAudio: validateBoolean(value.includeSystemAudio, 'includeSystemAudio')
+  }
+}
+
+function validatePhase0RecordingPayload(value: unknown): Phase0RecordingPayload {
+  assertObject(value, 'recording payload')
+  assertObject(value.screen, 'screen')
+  assertObject(value.metadata, 'metadata')
+  assertObject(value.inputEvents, 'inputEvents')
+
+  return value as unknown as Phase0RecordingPayload
+}
+
+function validateProjectCreateRequest(value: unknown): ProjectCreateRequest {
+  assertObject(value, 'project create request')
+  const name = value.name
+  if (name !== undefined && typeof name !== 'string') {
+    throw new Error('Invalid project create request: name must be a string.')
+  }
+
+  return { name }
+}
+
+function validateProjectSaveRequest(value: unknown): ProjectSaveRequest {
+  assertObject(value, 'project save request')
+  assertObject(value.project, 'project')
+  return {
+    projectPath: validateString(value.projectPath, 'projectPath'),
+    project: value.project as unknown as ProjectSaveRequest['project']
+  }
+}
+
+function validateString(value: unknown, fieldName: string): string {
+  if (typeof value !== 'string' || value.length === 0) {
+    throw new Error(`Invalid IPC payload: ${fieldName} must be a non-empty string.`)
+  }
+
+  return value
+}
+
+function validateBoolean(value: unknown, fieldName: string): boolean {
+  if (typeof value !== 'boolean') {
+    throw new Error(`Invalid IPC payload: ${fieldName} must be a boolean.`)
+  }
+
+  return value
+}
+
+function assertObject(value: unknown, name: string): asserts value is Record<string, unknown> {
+  if (typeof value !== 'object' || value === null) {
+    throw new Error(`Invalid IPC payload: ${name} must be an object.`)
   }
 }
 

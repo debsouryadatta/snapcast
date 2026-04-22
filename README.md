@@ -25,6 +25,8 @@ Implemented so far:
 - Recorder source tabs for display, window, and area modes. Area mode saves a
   crop rectangle in project metadata, and saved recordings are duration-probed
   with FFmpeg before opening in the editor.
+- Permission status and recovery plumbing for screen, microphone, camera,
+  system-audio, and Accessibility checks, plus normalized IPC errors.
 - Runtime environment report template.
 - Coordinate mapping utility with tests for Retina, window, area, multi-monitor,
   and crop cases.

@@ -107,6 +107,7 @@ export interface PermissionStatusSnapshot {
   microphone: string
   camera: string
   screen: string
+  systemAudio: string
   accessibilityTrusted: boolean
 }
 

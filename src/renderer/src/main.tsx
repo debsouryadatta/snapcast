@@ -140,6 +140,15 @@ function App(): React.JSX.Element {
     }
   }
 
+  const openSystemSettings = async (): Promise<void> => {
+    try {
+      setProjectError('')
+      await window.snapcast.openSystemSettings()
+    } catch (nextError) {
+      setProjectError(formatError(nextError))
+    }
+  }
+
   const startRecording = async (): Promise<void> => {
     if (!selectedSource) {
       setError('Select a display or window before recording.')
@@ -424,13 +433,7 @@ function App(): React.JSX.Element {
               <h2>Record test</h2>
 
               {permissions ? (
-                <div className="permission-grid" aria-label="Permission status">
-                  <span>Mic: {permissions.microphone}</span>
-                  <span>Screen: {permissions.screen}</span>
-                  <span>
-                    Accessibility: {permissions.accessibilityTrusted ? 'trusted' : 'not trusted'}
-                  </span>
-                </div>
+                <PermissionPanel permissions={permissions} onOpenSettings={openSystemSettings} />
               ) : null}
 
               <label className="toggle-row">
@@ -547,6 +550,38 @@ function App(): React.JSX.Element {
       durationTimerRef.current = null
     }
   }
+}
+
+interface PermissionPanelProps {
+  permissions: PermissionStatusSnapshot
+  onOpenSettings: () => Promise<void>
+}
+
+function PermissionPanel({
+  permissions,
+  onOpenSettings
+}: PermissionPanelProps): React.JSX.Element {
+  const warnings = getPermissionWarnings(permissions)
+
+  return (
+    <div className="permission-panel">
+      <div className="permission-grid" aria-label="Permission status">
+        <span>Mic: {permissions.microphone}</span>
+        <span>Screen: {permissions.screen}</span>
+        <span>Camera: {permissions.camera}</span>
+        <span>System: {permissions.systemAudio}</span>
+        <span>Accessibility: {permissions.accessibilityTrusted ? 'trusted' : 'not trusted'}</span>
+      </div>
+      {warnings.length > 0 ? (
+        <div className="permission-warning">
+          <span>{warnings.join(' ')}</span>
+          <button className="mini-button" type="button" onClick={() => void onOpenSettings()}>
+            Open Settings
+          </button>
+        </div>
+      ) : null}
+    </div>
+  )
 }
 
 interface AreaControlsProps {
@@ -877,6 +912,25 @@ function createDefaultAreaCrop(bounds: Rect): Rect {
 
 function clampNumber(value: number, min: number, max: number): number {
   return Math.min(Math.max(value, min), Math.max(min, max))
+}
+
+function getPermissionWarnings(permissions: PermissionStatusSnapshot): string[] {
+  const warnings: string[] = []
+
+  if (permissions.screen !== 'granted') {
+    warnings.push('Screen capture needs permission.')
+  }
+  if (permissions.microphone === 'denied' || permissions.microphone === 'restricted') {
+    warnings.push('Microphone is blocked.')
+  }
+  if (permissions.camera === 'denied' || permissions.camera === 'restricted') {
+    warnings.push('Camera is blocked.')
+  }
+  if (!permissions.accessibilityTrusted) {
+    warnings.push('Input hooks need Accessibility access.')
+  }
+
+  return warnings
 }
 
 function snapshotMediaTracks(tracks: MediaStreamTrack[]): MediaTrackSnapshot[] {
