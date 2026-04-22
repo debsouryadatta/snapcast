@@ -30,18 +30,18 @@ Goal: prove the riskiest media pieces before building the full app.
 
 ### 0.1 Repository And Spike Setup
 
-- [ ] Create a Phase 0 branch.
-- [ ] Confirm Node, npm/pnpm, Electron, and FFmpeg versions.
+- [x] Confirm Phase 0 will be implemented directly on `main`.
+- [x] Confirm Node, npm/pnpm, Electron, and FFmpeg versions.
 - [ ] Add a small `spikes/` or `experiments/` workspace if needed.
-- [ ] Add a short `phase-0-report.md` file for decisions and measurements.
+- [x] Add a short `phase-0-report.md` file for decisions and measurements.
 - [ ] Define supported macOS versions for the first test pass.
 - [ ] Define test hardware details: Apple Silicon/Intel, display setup, OS version.
 - [ ] Add a sample output folder that is ignored by git.
 
 ### 0.2 Capture Pipeline Validation
 
-- [ ] Build a minimal Electron app window.
-- [ ] Implement source listing for displays and windows.
+- [x] Build a minimal Electron app window.
+- [x] Implement source listing for displays and windows.
 - [ ] Implement current Electron `getDisplayMedia` capture flow.
 - [ ] Record a full display for 30 seconds at 1080p.
 - [ ] Record a full display for 5 minutes at 1080p.

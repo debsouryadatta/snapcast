@@ -1,0 +1,95 @@
+export type CaptureSourceKind = 'screen' | 'window'
+
+export interface CaptureSource {
+  id: string
+  name: string
+  kind: CaptureSourceKind
+  thumbnailDataUrl: string
+  displayId?: string
+}
+
+export interface PreferredSourceRequest {
+  sourceId: string
+  includeSystemAudio: boolean
+}
+
+export interface CursorSample {
+  t: number
+  globalX: number
+  globalY: number
+}
+
+export interface ClickSample {
+  t: number
+  globalX: number
+  globalY: number
+  button: 'left' | 'right' | 'middle' | 'unknown'
+}
+
+export interface ScrollSample {
+  t: number
+  globalX: number
+  globalY: number
+  deltaX: number
+  deltaY: number
+}
+
+export interface KeySample {
+  t: number
+  keycode: number
+}
+
+export interface InputEventLog {
+  cursor: CursorSample[]
+  clicks: ClickSample[]
+  scrolls: ScrollSample[]
+  keys: KeySample[]
+  tracker: {
+    startedAtUnixMs: number
+    stoppedAtUnixMs?: number
+    hookAvailable: boolean
+    fallbackUsed: boolean
+    error?: string
+  }
+}
+
+export interface SerializedBlob {
+  name: string
+  mimeType: string
+  data: ArrayBuffer
+}
+
+export interface Phase0RecordingMetadata {
+  sourceId: string
+  sourceName: string
+  sourceKind: CaptureSourceKind
+  includeMic: boolean
+  includeSystemAudio: boolean
+  screenMimeType: string
+  micMimeType?: string
+  startedAtUnixMs: number
+  stoppedAtUnixMs: number
+  durationMs: number
+  userAgent: string
+}
+
+export interface Phase0RecordingPayload {
+  screen: SerializedBlob
+  mic?: SerializedBlob
+  metadata: Phase0RecordingMetadata
+  inputEvents: InputEventLog
+}
+
+export interface Phase0SaveResult {
+  folderPath: string
+  screenPath: string
+  micPath?: string
+  metadataPath: string
+}
+
+export interface RuntimeVersions {
+  electron: string
+  chrome: string
+  node: string
+  v8: string
+}

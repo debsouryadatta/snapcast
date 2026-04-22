@@ -1,0 +1,28 @@
+# Dependencies
+node_modules/
+
+# Build output
+dist/
+dist-electron/
+out/
+release/
+
+# Local env
+.env
+.env.*
+!.env.example
+
+# Media and feasibility outputs
+exports/
+recordings/
+phase-0-recordings/
+spikes/output/
+
+# Logs
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+
+# macOS
+.DS_Store

@@ -1,0 +1,94 @@
+# Snapcast Phase 0 Report
+
+> Technical validation notes for the media feasibility phase.
+
+Created: 2026-04-22
+
+---
+
+## Environment
+
+- [x] macOS version: 26.3.1
+- [x] Hardware: Apple M5
+- [x] CPU architecture: arm64
+- [x] Display setup: Built-in Liquid Retina XDR Display, 3024 x 1964 Retina, main display
+- [x] Electron version: 35.7.5
+- [x] Chrome version: 134.0.6998.205 from running Electron app
+- [x] Electron runtime Node version: 22.16.0
+- [x] Local CLI Node version: v24.13.0
+- [x] npm version: 11.6.2
+- [x] FFmpeg version: 6.0 from `ffmpeg-static`
+
+---
+
+## Decisions To Make
+
+- [ ] Is pure Electron capture acceptable for MVP?
+- [ ] Is system audio MVP, P1, or native-helper only?
+- [ ] Is Canvas 2D export acceptable for MVP?
+- [ ] Do we need `native/macos-capture-helper` before Phase 1?
+
+---
+
+## Capture Pipeline Findings
+
+Record observations here after testing:
+
+- 30-second display capture:
+- 5-minute display capture:
+- Window capture:
+- Area capture:
+- Retina display:
+- Multi-monitor:
+- QuickTime playback:
+- FFmpeg probe:
+
+---
+
+## Microphone Findings
+
+- Built-in mic:
+- Bluetooth mic:
+- 5-minute drift:
+- Permission behavior:
+
+---
+
+## System Audio Findings
+
+- Permission behavior:
+- All-app audio:
+- Mic + system mix:
+- Compatibility notes:
+
+---
+
+## Cursor And Input Findings
+
+- Cursor sample quality:
+- Click logging:
+- Scroll logging:
+- Keyboard logging:
+- Hook fallback behavior:
+- Multi-monitor behavior:
+
+---
+
+## Export Findings
+
+- 1080p30:
+- 1080p60:
+- 4K30:
+- GIF:
+- Peak memory:
+- Cancel behavior:
+
+---
+
+## Exit Gate
+
+- [ ] 60-second exported sample exists.
+- [ ] Capture decision documented.
+- [ ] Audio decision documented.
+- [ ] Export decision documented.
+- [ ] Main plan updated if needed.

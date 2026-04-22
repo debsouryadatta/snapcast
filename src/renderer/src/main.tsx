@@ -1,0 +1,411 @@
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import ReactDOM from 'react-dom/client'
+import type {
+  CaptureSource,
+  InputEventLog,
+  Phase0SaveResult,
+  RuntimeVersions,
+  SerializedBlob
+} from '../../shared/types'
+import './styles.css'
+
+type RecordingStatus = 'idle' | 'preparing' | 'recording' | 'saving' | 'saved' | 'error'
+
+interface ChunkRecorder {
+  mimeType: string
+  recorder: MediaRecorder
+  chunks: Blob[]
+  stop: () => Promise<Blob>
+}
+
+interface SavedRecordingState {
+  result: Phase0SaveResult
+  inputEvents: InputEventLog
+}
+
+const screenMimeCandidates = [
+  'video/webm;codecs=vp9,opus',
+  'video/webm;codecs=vp8,opus',
+  'video/webm'
+]
+
+const micMimeCandidates = ['audio/webm;codecs=opus', 'audio/webm']
+
+function App(): React.JSX.Element {
+  const [sources, setSources] = useState<CaptureSource[]>([])
+  const [selectedSourceId, setSelectedSourceId] = useState('')
+  const [includeMic, setIncludeMic] = useState(true)
+  const [includeSystemAudio, setIncludeSystemAudio] = useState(false)
+  const [status, setStatus] = useState<RecordingStatus>('idle')
+  const [error, setError] = useState('')
+  const [versions, setVersions] = useState<RuntimeVersions | null>(null)
+  const [durationMs, setDurationMs] = useState(0)
+  const [savedRecording, setSavedRecording] = useState<SavedRecordingState | null>(null)
+
+  const screenRecorderRef = useRef<ChunkRecorder | null>(null)
+  const micRecorderRef = useRef<ChunkRecorder | null>(null)
+  const screenStreamRef = useRef<MediaStream | null>(null)
+  const micStreamRef = useRef<MediaStream | null>(null)
+  const startedAtUnixMsRef = useRef(0)
+  const durationTimerRef = useRef<number | null>(null)
+
+  const selectedSource = useMemo(
+    () => sources.find((source) => source.id === selectedSourceId) ?? sources[0],
+    [selectedSourceId, sources]
+  )
+
+  const refreshSources = useCallback(async () => {
+    const nextSources = await window.snapcast.listSources()
+    setSources(nextSources)
+    setSelectedSourceId((current) => current || nextSources[0]?.id || '')
+  }, [])
+
+  useEffect(() => {
+    window.snapcast.getRuntimeVersions().then(setVersions).catch(console.error)
+    refreshSources().catch((nextError) => {
+      setError(formatError(nextError))
+      setStatus('error')
+    })
+  }, [refreshSources])
+
+  useEffect(() => {
+    return () => {
+      stopDurationTimer()
+      stopTracks(screenStreamRef.current)
+      stopTracks(micStreamRef.current)
+    }
+  }, [])
+
+  const startRecording = async (): Promise<void> => {
+    if (!selectedSource) {
+      setError('Select a display or window before recording.')
+      setStatus('error')
+      return
+    }
+
+    try {
+      setError('')
+      setSavedRecording(null)
+      setStatus('preparing')
+      setDurationMs(0)
+
+      await window.snapcast.setPreferredSource({
+        sourceId: selectedSource.id,
+        includeSystemAudio
+      })
+      await window.snapcast.startInputLog()
+
+      const screenStream = await navigator.mediaDevices.getDisplayMedia({
+        video: {
+          frameRate: { ideal: 60 }
+        },
+        audio: includeSystemAudio
+      })
+      screenStreamRef.current = screenStream
+
+      if (includeMic) {
+        micStreamRef.current = await navigator.mediaDevices.getUserMedia({
+          audio: {
+            echoCancellation: true,
+            noiseSuppression: true,
+            autoGainControl: true
+          }
+        })
+      }
+
+      const screenRecorder = createChunkRecorder(screenStream, screenMimeCandidates)
+      const micRecorder = micStreamRef.current
+        ? createChunkRecorder(micStreamRef.current, micMimeCandidates)
+        : null
+
+      screenRecorderRef.current = screenRecorder
+      micRecorderRef.current = micRecorder
+      startedAtUnixMsRef.current = Date.now()
+
+      screenRecorder.recorder.start(1000)
+      micRecorder?.recorder.start(1000)
+      startDurationTimer()
+      setStatus('recording')
+    } catch (nextError) {
+      await safeStopInputLog()
+      stopTracks(screenStreamRef.current)
+      stopTracks(micStreamRef.current)
+      setError(formatError(nextError))
+      setStatus('error')
+    }
+  }
+
+  const stopRecording = async (): Promise<void> => {
+    if (!screenRecorderRef.current || !selectedSource) return
+
+    try {
+      setStatus('saving')
+      stopDurationTimer()
+
+      const stoppedAtUnixMs = Date.now()
+      const [screenBlob, micBlob, inputEvents] = await Promise.all([
+        screenRecorderRef.current.stop(),
+        micRecorderRef.current?.stop() ?? Promise.resolve(undefined),
+        window.snapcast.stopInputLog()
+      ])
+
+      stopTracks(screenStreamRef.current)
+      stopTracks(micStreamRef.current)
+
+      const screenPayload = await blobToSerializedBlob(
+        screenBlob,
+        'screen.webm',
+        screenRecorderRef.current.mimeType
+      )
+      const micPayload = micBlob
+        ? await blobToSerializedBlob(micBlob, 'mic.webm', micRecorderRef.current?.mimeType ?? micBlob.type)
+        : undefined
+
+      const result = await window.snapcast.savePhase0Recording({
+        screen: screenPayload,
+        mic: micPayload,
+        metadata: {
+          sourceId: selectedSource.id,
+          sourceName: selectedSource.name,
+          sourceKind: selectedSource.kind,
+          includeMic,
+          includeSystemAudio,
+          screenMimeType: screenRecorderRef.current.mimeType,
+          micMimeType: micPayload?.mimeType,
+          startedAtUnixMs: startedAtUnixMsRef.current,
+          stoppedAtUnixMs,
+          durationMs: stoppedAtUnixMs - startedAtUnixMsRef.current,
+          userAgent: navigator.userAgent
+        },
+        inputEvents
+      })
+
+      setSavedRecording({ result, inputEvents })
+      setStatus('saved')
+    } catch (nextError) {
+      setError(formatError(nextError))
+      setStatus('error')
+    } finally {
+      screenRecorderRef.current = null
+      micRecorderRef.current = null
+      screenStreamRef.current = null
+      micStreamRef.current = null
+    }
+  }
+
+  const revealRecording = async (): Promise<void> => {
+    if (savedRecording) {
+      await window.snapcast.revealPath(savedRecording.result.metadataPath)
+    }
+  }
+
+  const isRecording = status === 'recording'
+  const canRecord = status === 'idle' || status === 'saved' || status === 'error'
+
+  return (
+    <main className="app-shell">
+      <section className="hero">
+        <div>
+          <p className="eyebrow">Phase 0 feasibility</p>
+          <h1>Snapcast media lab</h1>
+          <p className="lede">
+            Validate the capture pipeline before we build the full editor. This screen records a
+            selected source, microphone audio, and input-event metadata into a local Phase 0 folder.
+          </p>
+        </div>
+        <div className="version-card" aria-label="Runtime versions">
+          <span>Electron {versions?.electron ?? '-'}</span>
+          <span>Chrome {versions?.chrome ?? '-'}</span>
+          <span>Node {versions?.node ?? '-'}</span>
+        </div>
+      </section>
+
+      <section className="workspace-grid">
+        <section className="panel source-panel">
+          <div className="panel-heading">
+            <div>
+              <p className="eyebrow">Step 1</p>
+              <h2>Choose source</h2>
+            </div>
+            <button className="secondary-button" type="button" onClick={refreshSources}>
+              Refresh
+            </button>
+          </div>
+
+          <div className="source-grid">
+            {sources.map((source) => (
+              <button
+                className={`source-card ${source.id === selectedSource?.id ? 'selected' : ''}`}
+                key={source.id}
+                type="button"
+                onClick={() => setSelectedSourceId(source.id)}
+              >
+                <img src={source.thumbnailDataUrl} alt="" />
+                <span>{source.name}</span>
+                <small>{source.kind}</small>
+              </button>
+            ))}
+          </div>
+        </section>
+
+        <aside className="panel controls-panel">
+          <p className="eyebrow">Step 2</p>
+          <h2>Record test</h2>
+
+          <label className="toggle-row">
+            <input
+              checked={includeMic}
+              disabled={isRecording}
+              type="checkbox"
+              onChange={(event) => setIncludeMic(event.currentTarget.checked)}
+            />
+            <span>Record microphone</span>
+          </label>
+
+          <label className="toggle-row">
+            <input
+              checked={includeSystemAudio}
+              disabled={isRecording}
+              type="checkbox"
+              onChange={(event) => setIncludeSystemAudio(event.currentTarget.checked)}
+            />
+            <span>Attempt system audio</span>
+          </label>
+
+          <div className={`status-pill ${status}`}>{statusLabel(status, durationMs)}</div>
+
+          {canRecord ? (
+            <button className="primary-button" type="button" onClick={startRecording}>
+              Start recording
+            </button>
+          ) : (
+            <button className="danger-button" type="button" onClick={stopRecording}>
+              Stop and save
+            </button>
+          )}
+
+          {error ? <p className="error-box">{error}</p> : null}
+
+          {savedRecording ? (
+            <div className="result-box">
+              <h3>Saved Phase 0 sample</h3>
+              <p>{savedRecording.result.folderPath}</p>
+              <dl>
+                <div>
+                  <dt>Cursor samples</dt>
+                  <dd>{savedRecording.inputEvents.cursor.length}</dd>
+                </div>
+                <div>
+                  <dt>Clicks</dt>
+                  <dd>{savedRecording.inputEvents.clicks.length}</dd>
+                </div>
+                <div>
+                  <dt>Scrolls</dt>
+                  <dd>{savedRecording.inputEvents.scrolls.length}</dd>
+                </div>
+              </dl>
+              <button className="secondary-button" type="button" onClick={revealRecording}>
+                Reveal files
+              </button>
+            </div>
+          ) : null}
+        </aside>
+      </section>
+    </main>
+  )
+
+  function startDurationTimer(): void {
+    stopDurationTimer()
+    durationTimerRef.current = window.setInterval(() => {
+      setDurationMs(Date.now() - startedAtUnixMsRef.current)
+    }, 200)
+  }
+
+  function stopDurationTimer(): void {
+    if (durationTimerRef.current) {
+      window.clearInterval(durationTimerRef.current)
+      durationTimerRef.current = null
+    }
+  }
+}
+
+function createChunkRecorder(stream: MediaStream, candidates: string[]): ChunkRecorder {
+  const mimeType = candidates.find((candidate) => MediaRecorder.isTypeSupported(candidate)) ?? ''
+  const chunks: Blob[] = []
+  const recorder = new MediaRecorder(stream, mimeType ? { mimeType } : undefined)
+
+  recorder.ondataavailable = (event) => {
+    if (event.data.size > 0) {
+      chunks.push(event.data)
+    }
+  }
+
+  return {
+    mimeType: mimeType || recorder.mimeType,
+    recorder,
+    chunks,
+    stop: () =>
+      new Promise((resolve) => {
+        recorder.onstop = () => {
+          resolve(new Blob(chunks, { type: mimeType || recorder.mimeType }))
+        }
+
+        if (recorder.state === 'inactive') {
+          resolve(new Blob(chunks, { type: mimeType || recorder.mimeType }))
+          return
+        }
+
+        recorder.stop()
+      })
+  }
+}
+
+async function blobToSerializedBlob(
+  blob: Blob,
+  name: string,
+  fallbackMimeType: string
+): Promise<SerializedBlob> {
+  return {
+    name,
+    mimeType: blob.type || fallbackMimeType,
+    data: await blob.arrayBuffer()
+  }
+}
+
+async function safeStopInputLog(): Promise<void> {
+  try {
+    await window.snapcast.stopInputLog()
+  } catch {
+    // Best effort cleanup after failed recording startup.
+  }
+}
+
+function stopTracks(stream: MediaStream | null): void {
+  stream?.getTracks().forEach((track) => track.stop())
+}
+
+function statusLabel(status: RecordingStatus, durationMs: number): string {
+  if (status === 'recording') return `Recording ${formatDuration(durationMs)}`
+  if (status === 'preparing') return 'Preparing capture'
+  if (status === 'saving') return 'Saving sample'
+  if (status === 'saved') return 'Sample saved'
+  if (status === 'error') return 'Needs attention'
+  return 'Idle'
+}
+
+function formatDuration(durationMs: number): string {
+  const totalSeconds = Math.floor(durationMs / 1000)
+  const minutes = Math.floor(totalSeconds / 60)
+  const seconds = totalSeconds % 60
+  return `${minutes}:${seconds.toString().padStart(2, '0')}`
+}
+
+function formatError(error: unknown): string {
+  return error instanceof Error ? error.message : String(error)
+}
+
+ReactDOM.createRoot(document.getElementById('root') as HTMLElement).render(
+  <React.StrictMode>
+    <App />
+  </React.StrictMode>
+)
