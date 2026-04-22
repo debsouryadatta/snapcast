@@ -770,6 +770,10 @@ h3 {
   cursor: pointer;
 }
 
+.timeline-track.is-trimming {
+  cursor: ew-resize;
+}
+
 .timeline-clip {
   position: absolute;
   top: 15px;
@@ -867,6 +871,41 @@ h3 {
   height: 8px;
   border-radius: 4px;
   background: #f6f4ef;
+  content: "";
+  transform: translateX(-50%);
+}
+
+.timeline-trim-handle {
+  position: absolute;
+  top: 6px;
+  bottom: 6px;
+  z-index: 5;
+  width: 14px;
+  border: 1px solid rgba(16, 17, 20, 0.45);
+  border-radius: 6px;
+  background: #f6f4ef;
+  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.18), 0 8px 18px rgba(0, 0, 0, 0.28);
+  cursor: ew-resize;
+  transform: translateX(-50%);
+}
+
+.timeline-trim-handle.end {
+  background: #63e6be;
+}
+
+.timeline-trim-handle:disabled {
+  cursor: wait;
+  opacity: 0.55;
+}
+
+.timeline-trim-handle::after {
+  position: absolute;
+  top: 9px;
+  bottom: 9px;
+  left: 50%;
+  width: 2px;
+  border-radius: 999px;
+  background: rgba(16, 17, 20, 0.58);
   content: "";
   transform: translateX(-50%);
 }

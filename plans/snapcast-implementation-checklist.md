@@ -378,12 +378,12 @@ Goal: make recorded projects playable and editable at a basic level.
 
 ### 3.4 Trim And Cut
 
-- [ ] Add start trim handle.
-- [ ] Add end trim handle.
-- [ ] Preview trimmed range.
+- [x] Add start trim handle.
+- [x] Add end trim handle.
+- [x] Preview trimmed range.
 - [ ] Add split/cut action.
 - [ ] Delete selected section.
-- [ ] Store edits non-destructively.
+- [x] Store edits non-destructively.
 - [ ] Update playback around cuts.
 - [ ] Update export range from edits.
 

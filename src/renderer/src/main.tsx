@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import ReactDOM from 'react-dom/client'
-import type { ProjectOpenResult, RecentProject } from '../../shared/projectSchema'
+import type { ProjectOpenResult, RecentProject, SnapcastProject } from '../../shared/projectSchema'
 import type {
   CaptureSource,
   InputEventLog,
@@ -17,6 +17,7 @@ import './styles.css'
 type AppView = 'recorder' | 'editor'
 type RecordingMode = 'display' | 'window' | 'area'
 type RecordingStatus = 'idle' | 'preparing' | 'recording' | 'saving' | 'saved' | 'error'
+type TrimHandle = 'start' | 'end'
 type WaveformLoadStatus = 'idle' | 'loading' | 'ready' | 'error'
 
 interface ChunkRecorder {
@@ -35,6 +36,11 @@ interface SavedRecordingState {
 interface TimelineTick {
   timeSeconds: number
   positionPercent: number
+}
+
+interface TrimRange {
+  start: number
+  end: number
 }
 
 const screenMimeCandidates = [
@@ -144,6 +150,23 @@ function App(): React.JSX.Element {
       await refreshRecentProjects()
     } catch (nextError) {
       setProjectError(formatError(nextError))
+    }
+  }
+
+  const saveOpenProject = async (project: SnapcastProject): Promise<void> => {
+    if (!currentProject) return
+
+    try {
+      setProjectError('')
+      const savedProject = await window.snapcast.saveProject({
+        projectPath: currentProject.projectPath,
+        project
+      })
+      setCurrentProject(savedProject)
+      await refreshRecentProjects()
+    } catch (nextError) {
+      setProjectError(formatError(nextError))
+      throw nextError
     }
   }
 
@@ -539,6 +562,7 @@ function App(): React.JSX.Element {
           onCreateProject={createBlankProject}
           onOpenProject={openRecentProject}
           onRecord={() => setActiveView('recorder')}
+          onSaveProject={saveOpenProject}
         />
       )}
     </main>
@@ -653,6 +677,7 @@ interface EditorShellProps {
   onCreateProject: () => Promise<void>
   onOpenProject: (projectPath: string) => Promise<void>
   onRecord: () => void
+  onSaveProject: (project: SnapcastProject) => Promise<void>
 }
 
 function EditorShell({
@@ -660,7 +685,8 @@ function EditorShell({
   recentProjects,
   onCreateProject,
   onOpenProject,
-  onRecord
+  onRecord,
+  onSaveProject
 }: EditorShellProps): React.JSX.Element {
   const project = projectResult?.project ?? null
   const media = project?.media ?? null
@@ -675,15 +701,21 @@ function EditorShell({
   const [waveform, setWaveform] = useState<WaveformData | null>(null)
   const [waveformStatus, setWaveformStatus] = useState<WaveformLoadStatus>('idle')
   const [waveformError, setWaveformError] = useState('')
+  const [draftTrimStart, setDraftTrimStart] = useState(0)
+  const [draftTrimEnd, setDraftTrimEnd] = useState(0)
+  const [activeTrimHandle, setActiveTrimHandle] = useState<TrimHandle | null>(null)
+  const [isTrimSaving, setIsTrimSaving] = useState(false)
+  const [trimError, setTrimError] = useState('')
   const timelineTrackRef = useRef<HTMLDivElement | null>(null)
+  const trimDraftRef = useRef<TrimRange>({ start: 0, end: 0 })
   const effectivePreviewDuration = Math.max(previewDuration, media?.duration ?? 0, 0)
   const playheadPercent =
     effectivePreviewDuration > 0
       ? clampNumber((previewCurrentTime / effectivePreviewDuration) * 100, 0, 100)
       : 0
-  const trimStart = media ? clampNumber(project?.timeline.trimStart ?? 0, 0, effectivePreviewDuration) : 0
+  const trimStart = media ? clampNumber(draftTrimStart, 0, effectivePreviewDuration) : 0
   const trimEnd = media
-    ? clampNumber(project?.timeline.trimEnd ?? effectivePreviewDuration, trimStart, effectivePreviewDuration)
+    ? clampNumber(draftTrimEnd || effectivePreviewDuration, trimStart, effectivePreviewDuration)
     : 0
   const trimStartPercent =
     effectivePreviewDuration > 0 ? (trimStart / effectivePreviewDuration) * 100 : 0
@@ -701,6 +733,26 @@ function EditorShell({
     setPreviewError('')
     setPreviewAspectRatio('16 / 9')
   }, [media?.duration, projectResult?.projectPath, screenVideoUrl])
+
+  useEffect(() => {
+    const nextRange = {
+      start: clampNumber(project?.timeline.trimStart ?? 0, 0, media?.duration ?? 0),
+      end: clampNumber(
+        project?.timeline.trimEnd ?? media?.duration ?? 0,
+        project?.timeline.trimStart ?? 0,
+        media?.duration ?? 0
+      )
+    }
+    trimDraftRef.current = nextRange
+    setDraftTrimStart(nextRange.start)
+    setDraftTrimEnd(nextRange.end)
+    setTrimError('')
+  }, [
+    media?.duration,
+    project?.timeline.trimEnd,
+    project?.timeline.trimStart,
+    projectResult?.projectPath
+  ])
 
   useEffect(() => {
     let canceled = false
@@ -762,7 +814,11 @@ function EditorShell({
 
     try {
       if (video.paused || video.ended) {
-        if (video.ended) video.currentTime = 0
+        if (trimEnd > trimStart && (video.ended || video.currentTime < trimStart || video.currentTime >= trimEnd)) {
+          video.currentTime = trimStart
+        } else if (video.ended) {
+          video.currentTime = 0
+        }
         await video.play()
       } else {
         video.pause()
@@ -780,6 +836,19 @@ function EditorShell({
     if (video) video.currentTime = clampedTime
   }
 
+  const handlePreviewTimeUpdate = (event: React.SyntheticEvent<HTMLVideoElement>): void => {
+    const video = event.currentTarget
+    if (trimEnd > trimStart && video.currentTime > trimEnd) {
+      video.pause()
+      video.currentTime = trimStart
+      setPreviewCurrentTime(trimStart)
+      setIsPreviewPlaying(false)
+      return
+    }
+
+    setPreviewCurrentTime(video.currentTime)
+  }
+
   const seekTimelineFromPointer = (clientX: number): void => {
     if (!screenVideoUrl || effectivePreviewDuration <= 0 || previewError) return
 
@@ -789,6 +858,92 @@ function EditorShell({
     const bounds = track.getBoundingClientRect()
     const ratio = clampNumber((clientX - bounds.left) / bounds.width, 0, 1)
     seekPreview(ratio * effectivePreviewDuration)
+  }
+
+  const setTrimDraftRange = (range: TrimRange): void => {
+    trimDraftRef.current = range
+    setDraftTrimStart(range.start)
+    setDraftTrimEnd(range.end)
+  }
+
+  const trimRangeFromPointer = (handle: TrimHandle, clientX: number): TrimRange => {
+    const track = timelineTrackRef.current
+    const currentRange = trimDraftRef.current
+    if (!track || effectivePreviewDuration <= 0) return currentRange
+
+    const bounds = track.getBoundingClientRect()
+    const pointerTime = clampNumber(
+      ((clientX - bounds.left) / bounds.width) * effectivePreviewDuration,
+      0,
+      effectivePreviewDuration
+    )
+    const minimumGap = Math.min(0.25, effectivePreviewDuration / 2)
+
+    if (handle === 'start') {
+      return {
+        start: clampNumber(pointerTime, 0, currentRange.end - minimumGap),
+        end: currentRange.end
+      }
+    }
+
+    return {
+      start: currentRange.start,
+      end: clampNumber(pointerTime, currentRange.start + minimumGap, effectivePreviewDuration)
+    }
+  }
+
+  const commitTrimRange = async (range: TrimRange): Promise<void> => {
+    if (!project || !media) return
+
+    const normalizedRange = {
+      start: roundTime(range.start),
+      end: roundTime(range.end)
+    }
+    setTrimDraftRange(normalizedRange)
+    setTrimError('')
+    setIsTrimSaving(true)
+
+    try {
+      await onSaveProject({
+        ...project,
+        timeline: {
+          ...project.timeline,
+          trimStart: normalizedRange.start,
+          trimEnd: normalizedRange.end
+        }
+      })
+    } catch (error) {
+      setTrimError(formatError(error))
+    } finally {
+      setIsTrimSaving(false)
+    }
+  }
+
+  const beginTrimDrag = (
+    handle: TrimHandle,
+    event: React.PointerEvent<HTMLButtonElement>
+  ): void => {
+    if (!media || effectivePreviewDuration <= 0) return
+
+    event.preventDefault()
+    event.stopPropagation()
+    setActiveTrimHandle(handle)
+    setTrimDraftRange(trimRangeFromPointer(handle, event.clientX))
+
+    const handlePointerMove = (moveEvent: PointerEvent): void => {
+      setTrimDraftRange(trimRangeFromPointer(handle, moveEvent.clientX))
+    }
+    const handlePointerUp = (upEvent: PointerEvent): void => {
+      window.removeEventListener('pointermove', handlePointerMove)
+      window.removeEventListener('pointerup', handlePointerUp)
+      const nextRange = trimRangeFromPointer(handle, upEvent.clientX)
+      setTrimDraftRange(nextRange)
+      setActiveTrimHandle(null)
+      void commitTrimRange(nextRange)
+    }
+
+    window.addEventListener('pointermove', handlePointerMove)
+    window.addEventListener('pointerup', handlePointerUp)
   }
 
   if (!project) {
@@ -855,7 +1010,7 @@ function EditorShell({
                   }}
                   onPause={() => setIsPreviewPlaying(false)}
                   onPlay={() => setIsPreviewPlaying(true)}
-                  onTimeUpdate={(event) => setPreviewCurrentTime(event.currentTarget.currentTime)}
+                  onTimeUpdate={handlePreviewTimeUpdate}
                 />
                 {isPreviewLoading ? <div className="preview-overlay">Loading media</div> : null}
                 {previewError ? <div className="preview-overlay error">{previewError}</div> : null}
@@ -882,6 +1037,14 @@ function EditorShell({
             <dd>{media ? formatDuration(media.duration * 1000) : '0:00'}</dd>
           </div>
           <div>
+            <dt>Trim</dt>
+            <dd>
+              {media
+                ? `${formatDuration(trimStart * 1000)} - ${formatDuration(trimEnd * 1000)}`
+                : '0:00 - 0:00'}
+            </dd>
+          </div>
+          <div>
             <dt>Canvas</dt>
             <dd>
               {project.render.canvas.width} x {project.render.canvas.height}
@@ -904,7 +1067,15 @@ function EditorShell({
       <section className="timeline-panel" aria-label="Timeline">
         <div className="timeline-heading">
           <strong>{project.name}</strong>
-          <span>{media ? formatDuration(previewDuration * 1000) : 'No media'}</span>
+          <span>
+            {trimError
+              ? trimError
+              : isTrimSaving
+                ? 'Saving trim'
+                : media
+                  ? formatDuration(previewDuration * 1000)
+                  : 'No media'}
+          </span>
         </div>
         <div className="preview-controls">
           <button
@@ -944,7 +1115,7 @@ function EditorShell({
           ))}
         </div>
         <div
-          className="timeline-track"
+          className={`timeline-track${activeTrimHandle ? ' is-trimming' : ''}`}
           ref={timelineTrackRef}
           onClick={(event) => seekTimelineFromPointer(event.clientX)}
         >
@@ -968,6 +1139,28 @@ function EditorShell({
             title={media?.screenVideoPath ?? 'Blank clip'}
           />
           <div className="timeline-play-progress" style={{ width: `${playheadPercent}%` }} />
+          {media ? (
+            <>
+              <button
+                aria-label="Start trim"
+                className="timeline-trim-handle start"
+                disabled={isTrimSaving}
+                style={{ left: `${trimStartPercent}%` }}
+                title="Start trim"
+                type="button"
+                onPointerDown={(event) => beginTrimDrag('start', event)}
+              />
+              <button
+                aria-label="End trim"
+                className="timeline-trim-handle end"
+                disabled={isTrimSaving}
+                style={{ left: `${trimEndPercent}%` }}
+                title="End trim"
+                type="button"
+                onPointerDown={(event) => beginTrimDrag('end', event)}
+              />
+            </>
+          ) : null}
           <div className="timeline-playhead" style={{ left: `${playheadPercent}%` }} />
         </div>
       </section>
@@ -1169,6 +1362,10 @@ function createDefaultAreaCrop(bounds: Rect): Rect {
 
 function clampNumber(value: number, min: number, max: number): number {
   return Math.min(Math.max(value, min), Math.max(min, max))
+}
+
+function roundTime(value: number): number {
+  return Math.round(value * 100) / 100
 }
 
 function getPermissionWarnings(permissions: PermissionStatusSnapshot): string[] {
