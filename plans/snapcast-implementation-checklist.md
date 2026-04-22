@@ -203,7 +203,7 @@ Goal: create the real app foundation.
 ### 1.4 Renderer Foundation
 
 - [x] Create React app shell.
-- [ ] Add route/view state for recorder and editor.
+- [x] Add route/view state for recorder and editor.
 - [x] Add global app layout.
 - [x] Add base theme tokens.
 - [ ] Add reusable button component.
@@ -233,26 +233,28 @@ Goal: create the real app foundation.
 
 ### 1.6 Editor Shell
 
-- [ ] Add top bar.
-- [ ] Add left tool rail.
-- [ ] Add central preview area.
-- [ ] Add right settings panel.
-- [ ] Add bottom timeline area.
-- [ ] Add empty state for no project.
+- [x] Add top bar.
+- [x] Add left tool rail.
+- [x] Add central preview area.
+- [x] Add right settings panel.
+- [x] Add bottom timeline area.
+- [x] Add empty state for no project.
 - [ ] Add loading state for opening project.
 - [ ] Add save status indicator.
 - [ ] Add basic keyboard focus handling.
-- [ ] Confirm layout works at target window size.
+- [x] Confirm layout works at target window size.
 
 ### 1.7 Phase 1 Exit Gate
 
-- [ ] App launches in development.
-- [ ] App creates a blank project.
-- [ ] App saves project JSON.
-- [ ] App reopens saved project JSON.
-- [ ] Renderer uses typed IPC only.
-- [ ] No dev-only absolute paths are required.
-- [ ] Phase 1 notes are added to the checklist or plan.
+- [x] App launches in development.
+- [x] App creates a blank project.
+- [x] App saves project JSON.
+- [x] App reopens saved project JSON.
+- [x] Renderer uses typed IPC only.
+- [x] No dev-only absolute paths are required.
+- [x] Phase 1 notes are added to the checklist or plan.
+
+  Note: 2026-04-22 manual pass created a blank project from the app shell, opened it in the editor view, and reopened it from the recent-project list.
 
 ---
 

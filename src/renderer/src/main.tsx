@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import ReactDOM from 'react-dom/client'
+import type { ProjectOpenResult, RecentProject } from '../../shared/projectSchema'
 import type {
   CaptureSource,
   InputEventLog,
@@ -11,6 +12,7 @@ import type {
 } from '../../shared/types'
 import './styles.css'
 
+type AppView = 'recorder' | 'editor'
 type RecordingStatus = 'idle' | 'preparing' | 'recording' | 'saving' | 'saved' | 'error'
 
 interface ChunkRecorder {
@@ -35,6 +37,10 @@ const screenMimeCandidates = [
 const micMimeCandidates = ['audio/webm;codecs=opus', 'audio/webm']
 
 function App(): React.JSX.Element {
+  const [activeView, setActiveView] = useState<AppView>('recorder')
+  const [currentProject, setCurrentProject] = useState<ProjectOpenResult | null>(null)
+  const [recentProjects, setRecentProjects] = useState<RecentProject[]>([])
+  const [projectError, setProjectError] = useState('')
   const [sources, setSources] = useState<CaptureSource[]>([])
   const [selectedSourceId, setSelectedSourceId] = useState('')
   const [includeMic, setIncludeMic] = useState(true)
@@ -68,13 +74,20 @@ function App(): React.JSX.Element {
     setSelectedSourceId((current) => current || nextSources[0]?.id || '')
   }, [])
 
+  const refreshRecentProjects = useCallback(async () => {
+    setRecentProjects(await window.snapcast.listRecentProjects())
+  }, [])
+
   useEffect(() => {
     window.snapcast.getRuntimeVersions().then(setVersions).catch(console.error)
+    refreshRecentProjects().catch((nextError) => {
+      setProjectError(formatError(nextError))
+    })
     refreshSources().catch((nextError) => {
       setError(formatError(nextError))
       setStatus('error')
     })
-  }, [refreshSources])
+  }, [refreshRecentProjects, refreshSources])
 
   useEffect(() => {
     return () => {
@@ -83,6 +96,30 @@ function App(): React.JSX.Element {
       stopTracks(micStreamRef.current)
     }
   }, [])
+
+  const createBlankProject = async (): Promise<void> => {
+    try {
+      setProjectError('')
+      const project = await window.snapcast.createProject()
+      setCurrentProject(project)
+      setActiveView('editor')
+      await refreshRecentProjects()
+    } catch (nextError) {
+      setProjectError(formatError(nextError))
+    }
+  }
+
+  const openRecentProject = async (projectPath: string): Promise<void> => {
+    try {
+      setProjectError('')
+      const project = await window.snapcast.openProject(projectPath)
+      setCurrentProject(project)
+      setActiveView('editor')
+      await refreshRecentProjects()
+    } catch (nextError) {
+      setProjectError(formatError(nextError))
+    }
+  }
 
   const startRecording = async (): Promise<void> => {
     if (!selectedSource) {
@@ -209,7 +246,11 @@ function App(): React.JSX.Element {
         inputEvents
       })
 
+      const openedProject = await window.snapcast.openProject(result.projectPath)
       setSavedRecording({ result, inputEvents, systemAudioTracks: systemAudioTracks.length })
+      setCurrentProject(openedProject)
+      setActiveView('editor')
+      await refreshRecentProjects()
       setPermissions(await window.snapcast.getPermissionStatus())
       setStatus('saved')
     } catch (nextError) {
@@ -234,126 +275,176 @@ function App(): React.JSX.Element {
 
   return (
     <main className="app-shell">
-      <section className="hero">
-        <div>
-          <p className="eyebrow">Phase 0 feasibility</p>
-          <h1>Snapcast media lab</h1>
-          <p className="lede">
-            Validate the capture pipeline before we build the full editor. This screen records a
-            selected source, microphone audio, and input-event metadata into a local Phase 0 folder.
-          </p>
+      <header className="app-topbar">
+        <div className="brand-lockup">
+          <strong>Snapcast</strong>
+          <span>{currentProject?.project.name ?? 'No project open'}</span>
         </div>
-        <div className="version-card" aria-label="Runtime versions">
-          <span>Electron {versions?.electron ?? '-'}</span>
-          <span>Chrome {versions?.chrome ?? '-'}</span>
-          <span>Node {versions?.node ?? '-'}</span>
+        <div className="segmented-control" role="tablist" aria-label="Workspace view">
+          <button
+            aria-selected={activeView === 'recorder'}
+            role="tab"
+            type="button"
+            onClick={() => setActiveView('recorder')}
+          >
+            Recorder
+          </button>
+          <button
+            aria-selected={activeView === 'editor'}
+            role="tab"
+            type="button"
+            onClick={() => setActiveView('editor')}
+          >
+            Editor
+          </button>
         </div>
-      </section>
+        <button className="secondary-button" type="button" onClick={createBlankProject}>
+          New project
+        </button>
+      </header>
 
-      <section className="workspace-grid">
-        <section className="panel source-panel">
-          <div className="panel-heading">
+      {projectError ? <p className="error-box">{projectError}</p> : null}
+
+      {activeView === 'recorder' ? (
+        <>
+          <section className="hero">
             <div>
-              <p className="eyebrow">Step 1</p>
-              <h2>Choose source</h2>
+              <p className="eyebrow">Phase 0 feasibility</p>
+              <h1>Snapcast media lab</h1>
+              <p className="lede">
+                Validate the capture pipeline before we build the full editor. This screen records a
+                selected source, microphone audio, and input-event metadata into a local project.
+              </p>
             </div>
-            <button className="secondary-button" type="button" onClick={refreshSources}>
-              Refresh
-            </button>
-          </div>
-
-          <div className="source-grid">
-            {sources.map((source) => (
-              <button
-                className={`source-card ${source.id === selectedSource?.id ? 'selected' : ''}`}
-                key={source.id}
-                type="button"
-                onClick={() => setSelectedSourceId(source.id)}
-              >
-                <img src={source.thumbnailDataUrl} alt="" />
-                <span>{source.name}</span>
-                <small>{source.kind}</small>
-              </button>
-            ))}
-          </div>
-        </section>
-
-        <aside className="panel controls-panel">
-          <p className="eyebrow">Step 2</p>
-          <h2>Record test</h2>
-
-          {permissions ? (
-            <div className="permission-grid" aria-label="Permission status">
-              <span>Mic: {permissions.microphone}</span>
-              <span>Screen: {permissions.screen}</span>
-              <span>Accessibility: {permissions.accessibilityTrusted ? 'trusted' : 'not trusted'}</span>
+            <div className="version-card" aria-label="Runtime versions">
+              <span>Electron {versions?.electron ?? '-'}</span>
+              <span>Chrome {versions?.chrome ?? '-'}</span>
+              <span>Node {versions?.node ?? '-'}</span>
             </div>
-          ) : null}
+          </section>
 
-          <label className="toggle-row">
-            <input
-              checked={includeMic}
-              disabled={isRecording}
-              type="checkbox"
-              onChange={(event) => setIncludeMic(event.currentTarget.checked)}
-            />
-            <span>Record microphone</span>
-          </label>
-
-          <label className="toggle-row">
-            <input
-              checked={includeSystemAudio}
-              disabled={isRecording}
-              type="checkbox"
-              onChange={(event) => setIncludeSystemAudio(event.currentTarget.checked)}
-            />
-            <span>Attempt system audio</span>
-          </label>
-
-          <div className={`status-pill ${status}`}>{statusLabel(status, durationMs)}</div>
-
-          {canRecord ? (
-            <button className="primary-button" type="button" onClick={startRecording}>
-              Start recording
-            </button>
-          ) : (
-            <button className="danger-button" type="button" onClick={stopRecording}>
-              Stop and save
-            </button>
-          )}
-
-          {error ? <p className="error-box">{error}</p> : null}
-
-          {savedRecording ? (
-            <div className="result-box">
-              <h3>Saved Phase 0 sample</h3>
-              <p>{savedRecording.result.folderPath}</p>
-              <p>Project: {savedRecording.result.projectPath}</p>
-              <dl>
+          <section className="workspace-grid">
+            <section className="panel source-panel">
+              <div className="panel-heading">
                 <div>
-                  <dt>Cursor samples</dt>
-                  <dd>{savedRecording.inputEvents.cursor.length}</dd>
+                  <p className="eyebrow">Step 1</p>
+                  <h2>Choose source</h2>
                 </div>
-                <div>
-                  <dt>Clicks</dt>
-                  <dd>{savedRecording.inputEvents.clicks.length}</dd>
+                <button className="secondary-button" type="button" onClick={refreshSources}>
+                  Refresh
+                </button>
+              </div>
+
+              <div className="source-grid">
+                {sources.map((source) => (
+                  <button
+                    className={`source-card ${source.id === selectedSource?.id ? 'selected' : ''}`}
+                    key={source.id}
+                    type="button"
+                    onClick={() => setSelectedSourceId(source.id)}
+                  >
+                    <img src={source.thumbnailDataUrl} alt="" />
+                    <span>{source.name}</span>
+                    <small>{source.kind}</small>
+                  </button>
+                ))}
+              </div>
+            </section>
+
+            <aside className="panel controls-panel">
+              <p className="eyebrow">Step 2</p>
+              <h2>Record test</h2>
+
+              {permissions ? (
+                <div className="permission-grid" aria-label="Permission status">
+                  <span>Mic: {permissions.microphone}</span>
+                  <span>Screen: {permissions.screen}</span>
+                  <span>
+                    Accessibility: {permissions.accessibilityTrusted ? 'trusted' : 'not trusted'}
+                  </span>
                 </div>
-                <div>
-                  <dt>Scrolls</dt>
-                  <dd>{savedRecording.inputEvents.scrolls.length}</dd>
+              ) : null}
+
+              <label className="toggle-row">
+                <input
+                  checked={includeMic}
+                  disabled={isRecording}
+                  type="checkbox"
+                  onChange={(event) => setIncludeMic(event.currentTarget.checked)}
+                />
+                <span>Record microphone</span>
+              </label>
+
+              <label className="toggle-row">
+                <input
+                  checked={includeSystemAudio}
+                  disabled={isRecording}
+                  type="checkbox"
+                  onChange={(event) => setIncludeSystemAudio(event.currentTarget.checked)}
+                />
+                <span>Attempt system audio</span>
+              </label>
+
+              <div className={`status-pill ${status}`}>{statusLabel(status, durationMs)}</div>
+
+              {canRecord ? (
+                <button className="primary-button" type="button" onClick={startRecording}>
+                  Start recording
+                </button>
+              ) : (
+                <button className="danger-button" type="button" onClick={stopRecording}>
+                  Stop and save
+                </button>
+              )}
+
+              {error ? <p className="error-box">{error}</p> : null}
+
+              {savedRecording ? (
+                <div className="result-box">
+                  <h3>Saved Phase 0 sample</h3>
+                  <p>{savedRecording.result.folderPath}</p>
+                  <p>Project: {savedRecording.result.projectPath}</p>
+                  <dl>
+                    <div>
+                      <dt>Cursor samples</dt>
+                      <dd>{savedRecording.inputEvents.cursor.length}</dd>
+                    </div>
+                    <div>
+                      <dt>Clicks</dt>
+                      <dd>{savedRecording.inputEvents.clicks.length}</dd>
+                    </div>
+                    <div>
+                      <dt>Scrolls</dt>
+                      <dd>{savedRecording.inputEvents.scrolls.length}</dd>
+                    </div>
+                    <div>
+                      <dt>System audio tracks</dt>
+                      <dd>{savedRecording.systemAudioTracks}</dd>
+                    </div>
+                  </dl>
+                  <button className="secondary-button" type="button" onClick={revealRecording}>
+                    Reveal files
+                  </button>
                 </div>
-                <div>
-                  <dt>System audio tracks</dt>
-                  <dd>{savedRecording.systemAudioTracks}</dd>
-                </div>
-              </dl>
-              <button className="secondary-button" type="button" onClick={revealRecording}>
-                Reveal files
-              </button>
-            </div>
-          ) : null}
-        </aside>
-      </section>
+              ) : null}
+            </aside>
+          </section>
+
+          <RecentProjects
+            projects={recentProjects}
+            onCreateProject={createBlankProject}
+            onOpenProject={openRecentProject}
+          />
+        </>
+      ) : (
+        <EditorShell
+          projectResult={currentProject}
+          recentProjects={recentProjects}
+          onCreateProject={createBlankProject}
+          onOpenProject={openRecentProject}
+          onRecord={() => setActiveView('recorder')}
+        />
+      )}
     </main>
   )
 
@@ -370,6 +461,166 @@ function App(): React.JSX.Element {
       durationTimerRef.current = null
     }
   }
+}
+
+interface EditorShellProps {
+  projectResult: ProjectOpenResult | null
+  recentProjects: RecentProject[]
+  onCreateProject: () => Promise<void>
+  onOpenProject: (projectPath: string) => Promise<void>
+  onRecord: () => void
+}
+
+function EditorShell({
+  projectResult,
+  recentProjects,
+  onCreateProject,
+  onOpenProject,
+  onRecord
+}: EditorShellProps): React.JSX.Element {
+  const project = projectResult?.project ?? null
+  const media = project?.media ?? null
+
+  if (!project) {
+    return (
+      <section className="editor-empty">
+        <div>
+          <p className="eyebrow">Editor</p>
+          <h1>No project open</h1>
+        </div>
+        <div className="empty-actions">
+          <button className="primary-button" type="button" onClick={() => void onCreateProject()}>
+            New project
+          </button>
+          <button className="secondary-button" type="button" onClick={onRecord}>
+            Record
+          </button>
+        </div>
+        <RecentProjects
+          projects={recentProjects}
+          onCreateProject={onCreateProject}
+          onOpenProject={onOpenProject}
+        />
+      </section>
+    )
+  }
+
+  return (
+    <section className="editor-grid">
+      <aside className="tool-rail" aria-label="Editor tools">
+        <button aria-label="Select" title="Select" type="button">
+          V
+        </button>
+        <button aria-label="Zoom" title="Zoom" type="button">
+          Z
+        </button>
+        <button aria-label="Cursor" title="Cursor" type="button">
+          C
+        </button>
+        <button aria-label="Cut" title="Cut" type="button">
+          X
+        </button>
+      </aside>
+
+      <section className="preview-stage" aria-label="Preview">
+        <div className="preview-canvas">
+          <div className="preview-frame">
+            <div className="preview-window-bar" />
+            <div className="preview-content">
+              <strong>{project.name}</strong>
+              <span>{media ? media.screenVideoPath : 'Blank project'}</span>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <aside className="settings-panel">
+        <p className="eyebrow">Settings</p>
+        <h2>Project</h2>
+        <dl className="settings-list">
+          <div>
+            <dt>Duration</dt>
+            <dd>{media ? formatDuration(media.duration * 1000) : '0:00'}</dd>
+          </div>
+          <div>
+            <dt>Canvas</dt>
+            <dd>
+              {project.render.canvas.width} x {project.render.canvas.height}
+            </dd>
+          </div>
+          <div>
+            <dt>Audio</dt>
+            <dd>
+              {media?.trackSummary?.micAudio ?? 0} mic / {media?.trackSummary?.systemAudio ?? 0}{' '}
+              system
+            </dd>
+          </div>
+          <div>
+            <dt>Updated</dt>
+            <dd>{formatShortDate(project.updatedAt)}</dd>
+          </div>
+        </dl>
+      </aside>
+
+      <section className="timeline-panel" aria-label="Timeline">
+        <div className="timeline-heading">
+          <strong>{project.name}</strong>
+          <span>{media ? formatDuration(media.duration * 1000) : 'No media'}</span>
+        </div>
+        <div className="timeline-track">
+          <div
+            className="timeline-clip"
+            style={{ width: media ? '100%' : '18%' }}
+            title={media?.screenVideoPath ?? 'Blank clip'}
+          />
+        </div>
+      </section>
+    </section>
+  )
+}
+
+interface RecentProjectsProps {
+  projects: RecentProject[]
+  onCreateProject: () => Promise<void>
+  onOpenProject: (projectPath: string) => Promise<void>
+}
+
+function RecentProjects({
+  projects,
+  onCreateProject,
+  onOpenProject
+}: RecentProjectsProps): React.JSX.Element {
+  return (
+    <section className="recent-projects">
+      <div className="panel-heading">
+        <div>
+          <p className="eyebrow">Projects</p>
+          <h2>Recent</h2>
+        </div>
+        <button className="secondary-button" type="button" onClick={() => void onCreateProject()}>
+          New project
+        </button>
+      </div>
+      {projects.length > 0 ? (
+        <div className="recent-grid">
+          {projects.map((project) => (
+            <button
+              className="recent-card"
+              disabled={project.missing}
+              key={project.projectPath}
+              type="button"
+              onClick={() => void onOpenProject(project.projectPath)}
+            >
+              <strong>{project.name}</strong>
+              <span>{project.missing ? 'Missing' : formatShortDate(project.updatedAt)}</span>
+            </button>
+          ))}
+        </div>
+      ) : (
+        <p className="muted-copy">No recent projects.</p>
+      )}
+    </section>
+  )
 }
 
 function createChunkRecorder(stream: MediaStream, candidates: string[]): ChunkRecorder {
@@ -468,6 +719,15 @@ function formatDuration(durationMs: number): string {
   const minutes = Math.floor(totalSeconds / 60)
   const seconds = totalSeconds % 60
   return `${minutes}:${seconds.toString().padStart(2, '0')}`
+}
+
+function formatShortDate(value: string): string {
+  return new Intl.DateTimeFormat(undefined, {
+    month: 'short',
+    day: 'numeric',
+    hour: '2-digit',
+    minute: '2-digit'
+  }).format(new Date(value))
 }
 
 function formatError(error: unknown): string {

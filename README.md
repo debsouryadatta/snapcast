@@ -18,6 +18,8 @@ Implemented so far:
 - Snapcast project bundle creation with `project.json`, media, and metadata.
 - Project create/open/save APIs, runtime project validation, and recent-project
   tracking.
+- Recorder/Editor app shell with top bar, editor preview area, settings panel,
+  timeline band, and recent-project reopening.
 - Runtime environment report template.
 - Coordinate mapping utility with tests for Retina, window, area, multi-monitor,
   and crop cases.
