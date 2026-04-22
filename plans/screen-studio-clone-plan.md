@@ -132,7 +132,7 @@ Everything else is post-MVP unless a spike proves it is cheap.
 | Window recording | Yes | - | - | Required |
 | Area recording | Yes | - | - | Required |
 | Microphone recording | Yes | - | - | Required |
-| System audio all apps | Spike | Yes | - | High-risk on macOS/Electron |
+| System audio all apps | Yes | - | - | Verified on macOS 26.3.1 / Electron 35; keep compatibility gate |
 | System audio selected apps | No | Spike | Yes | Needs native capture/filtering |
 | Webcam recording | Basic | Yes | - | MVP can defer overlay editing if needed |
 | iPhone/iPad recording | No | No | Yes | Large native/device scope |
@@ -198,10 +198,12 @@ Snapcast.app
     |-- exported videos
 ```
 
-Important decision: Electron `desktopCapturer` is acceptable for a prototype and
-possibly MVP, but the plan must contain an exit path to ScreenCaptureKit. System
-audio, cursor behavior, recording performance, and macOS permissions are all
-areas where a native helper may be necessary.
+Important decision: Electron `desktopCapturer` is acceptable for the prototype
+and remains the preferred MVP capture path unless longer recordings or older
+macOS compatibility fail. System audio is MVP-capable on the tested modern macOS
+path, but the plan must keep an exit path to ScreenCaptureKit/CoreAudio for
+older macOS versions, selected-app audio, cursor hiding, or drift/performance
+issues.
 
 ---
 
@@ -276,6 +278,16 @@ Acceptance criteria:
 - Mic and system audio can be kept as separate tracks or separate files.
 - Missing permission is detected and shown as a clear recovery UI.
 - A compatibility table is documented.
+
+Current Phase 0 status:
+
+- All-app system audio was verified on 2026-04-22 using Electron loopback audio.
+- The saved system-only sample contains VP9 screen video plus one Opus audio
+  track in `media/screen.webm`.
+- `project.json` now records `trackSummary.systemAudio = 1` so future samples
+  can prove actual audio-track capture without reopening the media file.
+- Compatibility, missing-permission UX, and 5-minute drift are still open gates
+  before removing the native-helper fallback.
 
 ### Spike 3 - Cursor and Click Event Fidelity
 

@@ -24,7 +24,7 @@ Created: 2026-04-22
 ## Decisions To Make
 
 - [ ] Is pure Electron capture acceptable for MVP?
-- [ ] Is system audio MVP, P1, or native-helper only?
+- [x] Is system audio MVP, P1, or native-helper only?
 - [ ] Is Canvas 2D export acceptable for MVP?
 - [ ] Do we need `native/macos-capture-helper` before Phase 1?
 
@@ -35,13 +35,14 @@ Created: 2026-04-22
 Record observations here after testing:
 
 - 30-second display capture: succeeded on 2026-04-22, saved to `/Users/debsouryadatta/Library/Application Support/snapcast/phase-0-recordings/2026-04-22T11-20-46-157Z`.
+- 46-second display capture with system audio: succeeded on 2026-04-22, saved to `/Users/debsouryadatta/Library/Application Support/snapcast/projects/phase0-2026-04-22T11-43-51-540Z`.
 - 5-minute display capture:
 - Window capture:
 - Area capture:
 - Retina display: sample recorded at 3024 x 1964 VP9 from built-in Retina display.
 - Multi-monitor:
 - QuickTime playback:
-- FFmpeg probe: succeeded for `screen.webm`; video stream is VP9, 3024x1964, about 58 fps. FFmpeg reported non-monotonic DTS warnings during null decode, so timestamp stability needs follow-up.
+- FFmpeg probe: succeeded for `screen.webm`; video stream is VP9, 3024x1964. The first 30-second mic sample measured about 58 fps and reported non-monotonic DTS warnings during null decode, so timestamp stability needs follow-up on longer recordings.
 
 ---
 
@@ -56,10 +57,12 @@ Record observations here after testing:
 
 ## System Audio Findings
 
-- Permission behavior:
-- All-app audio:
+- Permission behavior: Electron 35 loopback capture works in the dev app without an additional visible permission prompt after screen recording permission is granted.
+- All-app audio: enabled through `setDisplayMediaRequestHandler({ audio: 'loopback' })`.
+- Saved track: the 2026-04-22 sample saved one Opus system-audio track inside `media/screen.webm`; `project.json` records `trackSummary.systemAudio = 1`.
 - Mic + system mix:
-- Compatibility notes:
+- Compatibility notes: verified on macOS 26.3.1 / Apple M5 / Electron 35.7.5 only. Older macOS and Intel compatibility still need a table.
+- Decision: treat system audio as MVP-capable on the tested modern macOS path, but keep a native-helper contingency until a compatibility matrix and 5-minute drift test pass.
 
 ---
 
@@ -68,7 +71,7 @@ Record observations here after testing:
 - Cursor sample quality: cursor polling captured 1661 samples over a 30.9-second recording.
 - Click logging: 0 click samples captured in both 30.9-second and 17.9-second automated samples despite Accessibility being trusted. `uiohook-napi` reports hook startup, but click events remain unvalidated and need a follow-up with physical mouse input or alternate native hook path.
 - Scroll logging: second sample captured 37 native scroll events, so the hook is receiving at least some global input event types.
-- Keyboard logging:
+- Keyboard logging: keycode-only logging is wired and captured 6 keydown events in the 46-second system-audio sample.
 - Hook fallback behavior: first implementation could block recording during hook startup; changed hook startup to best-effort background initialization with cursor polling fallback and explicit Accessibility status display.
 - Multi-monitor behavior:
 
@@ -90,6 +93,6 @@ Record observations here after testing:
 
 - [ ] 60-second exported sample exists.
 - [ ] Capture decision documented.
-- [ ] Audio decision documented.
+- [x] Audio decision documented.
 - [ ] Export decision documented.
 - [ ] Main plan updated if needed.

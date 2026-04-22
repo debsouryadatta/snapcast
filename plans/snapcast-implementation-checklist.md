@@ -73,21 +73,23 @@ Goal: prove the riskiest media pieces before building the full app.
 
 - [x] Add `NSAudioCaptureUsageDescription` to the test app.
 - [ ] Request/detect system audio capture permission where required.
-- [ ] Attempt all-app system audio capture.
+- [x] Attempt all-app system audio capture.
 - [ ] Test behavior when permission is missing.
 - [ ] Test behavior when no system audio is playing.
-- [ ] Save system audio as separate file or separate track if possible.
+- [x] Save system audio as separate file or separate track if possible.
 - [ ] Mix mic and system audio with FFmpeg.
 - [ ] Check audio/video drift over 5 minutes.
 - [ ] Create a macOS compatibility table.
-- [ ] Decide whether system audio is MVP, P1, or requires native helper.
+- [x] Decide whether system audio is MVP, P1, or requires native helper.
+
+  Note: 2026-04-22 sample saved one system-audio Opus track in `screen.webm` and records `trackSummary.systemAudio = 1`; keep native-helper contingency open until compatibility and drift tests pass.
 
 ### 0.5 Cursor And Input Event Validation
 
-- [ ] Add global cursor movement logging.
+- [x] Add global cursor movement logging.
 - [ ] Add global click logging.
 - [x] Add scroll logging.
-- [ ] Add keypress logging for future shortcut overlays, if safe.
+- [x] Add keypress logging for future shortcut overlays, if safe.
 - [x] Use monotonic timestamps relative to recording start.
 - [x] Confirm event hooks start cleanly.
 - [x] Confirm event hooks stop cleanly.
@@ -144,14 +146,16 @@ Goal: prove the riskiest media pieces before building the full app.
 - [x] Close and reopen a spike project.
 - [x] Add schema version field.
 - [x] Write one migration placeholder.
-- [ ] Document project persistence decision.
+- [x] Document project persistence decision.
+
+  Decision: keep Snapcast projects as versioned folder bundles with `project.json`, `media/`, and `metadata/` so raw captures, event logs, and render settings remain portable and migration-friendly.
 
 ### 0.9 Phase 0 Exit Gate
 
 - [ ] Write Phase 0 findings.
 - [ ] Attach or reference a 60-second exported sample.
 - [ ] Decide pure Electron capture vs native macOS helper.
-- [ ] Decide MVP support for system audio.
+- [x] Decide MVP support for system audio.
 - [ ] Decide MVP export renderer path.
 - [ ] Update the main plan if decisions changed.
 - [ ] Move to Phase 1 only after the above decisions are recorded.
@@ -164,44 +168,44 @@ Goal: create the real app foundation.
 
 ### 1.1 Project Scaffold
 
-- [ ] Initialize Electron + Vite + React + TypeScript.
-- [ ] Configure TypeScript for main, preload, renderer, and shared code.
+- [x] Initialize Electron + Vite + React + TypeScript.
+- [x] Configure TypeScript for main, preload, renderer, and shared code.
 - [ ] Configure linting.
 - [ ] Configure formatting.
-- [ ] Configure package scripts for dev, build, test, and package.
-- [ ] Add app metadata with Snapcast product name.
-- [ ] Add basic folder structure from the plan.
-- [ ] Add git ignore rules for build outputs, exports, temp media, and local projects.
+- [x] Configure package scripts for dev, build, test, and package.
+- [x] Add app metadata with Snapcast product name.
+- [x] Add basic folder structure from the plan.
+- [x] Add git ignore rules for build outputs, exports, temp media, and local projects.
 
 ### 1.2 Electron Main Process
 
-- [ ] Create main app entry.
-- [ ] Create main editor window.
-- [ ] Set secure BrowserWindow defaults.
-- [ ] Disable unsafe Node access in renderer.
-- [ ] Add window lifecycle handling.
-- [ ] Add app quit handling.
-- [ ] Add development reload behavior.
-- [ ] Add production path resolution helpers.
+- [x] Create main app entry.
+- [x] Create main editor window.
+- [x] Set secure BrowserWindow defaults.
+- [x] Disable unsafe Node access in renderer.
+- [x] Add window lifecycle handling.
+- [x] Add app quit handling.
+- [x] Add development reload behavior.
+- [x] Add production path resolution helpers.
 - [ ] Add app logging helper.
 
 ### 1.3 Preload And IPC
 
-- [ ] Create typed preload API.
+- [x] Create typed preload API.
 - [ ] Expose project APIs.
 - [ ] Expose recording APIs.
 - [ ] Expose export APIs.
-- [ ] Expose permission APIs.
+- [x] Expose permission APIs.
 - [ ] Validate IPC payloads.
 - [ ] Add error normalization for IPC failures.
-- [ ] Add tests or type checks for IPC contracts.
+- [x] Add tests or type checks for IPC contracts.
 
 ### 1.4 Renderer Foundation
 
-- [ ] Create React app shell.
+- [x] Create React app shell.
 - [ ] Add route/view state for recorder and editor.
-- [ ] Add global app layout.
-- [ ] Add base theme tokens.
+- [x] Add global app layout.
+- [x] Add base theme tokens.
 - [ ] Add reusable button component.
 - [ ] Add reusable icon button component.
 - [ ] Add reusable slider component.
@@ -212,20 +216,20 @@ Goal: create the real app foundation.
 
 ### 1.5 Project Store
 
-- [ ] Define `SnapcastProject` TypeScript type.
-- [ ] Define `ProjectMedia` type.
-- [ ] Define `CaptureMetadata` type.
-- [ ] Define `RenderConfig` type.
-- [ ] Define timeline state type.
-- [ ] Define project schema version.
+- [x] Define `SnapcastProject` TypeScript type.
+- [x] Define `ProjectMedia` type.
+- [x] Define `CaptureMetadata` type.
+- [x] Define `RenderConfig` type.
+- [x] Define timeline state type.
+- [x] Define project schema version.
 - [ ] Implement create project.
-- [ ] Implement save project.
-- [ ] Implement open project.
+- [x] Implement save project.
+- [x] Implement open project.
 - [ ] Implement recent projects list.
-- [ ] Implement project bundle path helper.
-- [ ] Implement media path resolution.
+- [x] Implement project bundle path helper.
+- [x] Implement media path resolution.
 - [ ] Add project schema validation.
-- [ ] Add migration placeholder.
+- [x] Add migration placeholder.
 
 ### 1.6 Editor Shell
 

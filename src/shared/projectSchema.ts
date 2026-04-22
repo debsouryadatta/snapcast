@@ -1,4 +1,4 @@
-import type { CaptureMetadata, InputEventLog } from './types'
+import type { CaptureMetadata, InputEventLog, MediaTrackSummary } from './types'
 
 export const SNAPCAST_PROJECT_SCHEMA_VERSION = 1
 
@@ -22,6 +22,7 @@ export interface ProjectMedia {
   proxyVideoPath?: string
   duration: number
   capture: Partial<CaptureMetadata>
+  trackSummary?: MediaTrackSummary
   inputEventsPath: string
   inputEventSummary: InputEventSummary
 }

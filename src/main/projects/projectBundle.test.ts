@@ -28,6 +28,11 @@ describe('savePhase0ProjectBundle', () => {
         includeSystemAudio: false,
         screenMimeType: 'video/webm',
         micMimeType: 'audio/webm',
+        trackSummary: {
+          screenVideo: 1,
+          systemAudio: 0,
+          micAudio: 1
+        },
         startedAtUnixMs: Date.parse('2026-04-22T10:00:00.000Z'),
         stoppedAtUnixMs: Date.parse('2026-04-22T10:00:03.000Z'),
         durationMs: 3000,
@@ -68,6 +73,7 @@ describe('savePhase0ProjectBundle', () => {
     expect(project.media.duration).toBe(3)
     expect(project.media.capture.bounds).toEqual({ x: 0, y: 0, width: 1512, height: 982 })
     expect(project.media.capture.scaleFactor).toBe(2)
+    expect(project.media.trackSummary).toEqual({ screenVideo: 1, systemAudio: 0, micAudio: 1 })
     expect(project.media.inputEventSummary.clicks).toBe(1)
     expect(inputEvents.cursor).toHaveLength(1)
 

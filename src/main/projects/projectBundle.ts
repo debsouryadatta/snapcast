@@ -57,6 +57,7 @@ export async function savePhase0ProjectBundle(
         sourceName: payload.metadata.sourceName,
         fps: payload.metadata.capture?.fps ?? 60
       },
+      trackSummary: payload.metadata.trackSummary,
       inputEventsPath: relativeToProject(folderPath, inputEventsPath),
       inputEventSummary: summarizeInputEvents(payload.inputEvents)
     },

@@ -3,6 +3,7 @@ import ReactDOM from 'react-dom/client'
 import type {
   CaptureSource,
   InputEventLog,
+  MediaTrackSnapshot,
   PermissionStatusSnapshot,
   Phase0SaveResult,
   RuntimeVersions,
@@ -22,6 +23,7 @@ interface ChunkRecorder {
 interface SavedRecordingState {
   result: Phase0SaveResult
   inputEvents: InputEventLog
+  systemAudioTracks: number
 }
 
 const screenMimeCandidates = [
@@ -155,6 +157,10 @@ function App(): React.JSX.Element {
         window.snapcast.stopInputLog()
       ])
 
+      const screenVideoTracks = snapshotMediaTracks(screenStreamRef.current?.getVideoTracks() ?? [])
+      const systemAudioTracks = snapshotMediaTracks(screenStreamRef.current?.getAudioTracks() ?? [])
+      const micAudioTracks = snapshotMediaTracks(micStreamRef.current?.getAudioTracks() ?? [])
+
       stopTracks(screenStreamRef.current)
       stopTracks(micStreamRef.current)
 
@@ -178,6 +184,14 @@ function App(): React.JSX.Element {
           includeSystemAudio,
           screenMimeType: screenRecorderRef.current.mimeType,
           micMimeType: micPayload?.mimeType,
+          trackSummary: {
+            screenVideo: screenVideoTracks.length,
+            systemAudio: systemAudioTracks.length,
+            micAudio: micAudioTracks.length
+          },
+          screenVideoTracks,
+          systemAudioTracks,
+          micAudioTracks,
           startedAtUnixMs: startedAtUnixMsRef.current,
           stoppedAtUnixMs,
           durationMs: stoppedAtUnixMs - startedAtUnixMsRef.current,
@@ -195,7 +209,7 @@ function App(): React.JSX.Element {
         inputEvents
       })
 
-      setSavedRecording({ result, inputEvents })
+      setSavedRecording({ result, inputEvents, systemAudioTracks: systemAudioTracks.length })
       setPermissions(await window.snapcast.getPermissionStatus())
       setStatus('saved')
     } catch (nextError) {
@@ -328,6 +342,10 @@ function App(): React.JSX.Element {
                   <dt>Scrolls</dt>
                   <dd>{savedRecording.inputEvents.scrolls.length}</dd>
                 </div>
+                <div>
+                  <dt>System audio tracks</dt>
+                  <dd>{savedRecording.systemAudioTracks}</dd>
+                </div>
               </dl>
               <button className="secondary-button" type="button" onClick={revealRecording}>
                 Reveal files
@@ -407,6 +425,33 @@ async function safeStopInputLog(): Promise<void> {
 
 function stopTracks(stream: MediaStream | null): void {
   stream?.getTracks().forEach((track) => track.stop())
+}
+
+function snapshotMediaTracks(tracks: MediaStreamTrack[]): MediaTrackSnapshot[] {
+  return tracks.map((track) => ({
+    kind: track.kind,
+    label: track.label,
+    enabled: track.enabled,
+    muted: track.muted,
+    readyState: track.readyState,
+    settings: sanitizeTrackSettings(track.getSettings())
+  }))
+}
+
+function sanitizeTrackSettings(
+  settings: MediaTrackSettings
+): Record<string, string | number | boolean | null> {
+  return Object.fromEntries(
+    Object.entries(settings).filter(([key, value]) => {
+      if (key === 'deviceId' || key === 'groupId') return false
+      return (
+        typeof value === 'string' ||
+        typeof value === 'number' ||
+        typeof value === 'boolean' ||
+        value === null
+      )
+    })
+  )
 }
 
 function statusLabel(status: RecordingStatus, durationMs: number): string {

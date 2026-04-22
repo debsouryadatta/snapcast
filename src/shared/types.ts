@@ -69,6 +69,10 @@ export interface Phase0RecordingMetadata {
   includeSystemAudio: boolean
   screenMimeType: string
   micMimeType?: string
+  trackSummary?: MediaTrackSummary
+  screenVideoTracks?: MediaTrackSnapshot[]
+  systemAudioTracks?: MediaTrackSnapshot[]
+  micAudioTracks?: MediaTrackSnapshot[]
   startedAtUnixMs: number
   stoppedAtUnixMs: number
   durationMs: number
@@ -122,6 +126,21 @@ export interface CaptureMetadata {
   fps: number
   startedAtMonotonicMs: number
   crop?: Rect
+}
+
+export interface MediaTrackSummary {
+  screenVideo: number
+  systemAudio: number
+  micAudio: number
+}
+
+export interface MediaTrackSnapshot {
+  kind: string
+  label: string
+  enabled: boolean
+  muted: boolean
+  readyState: string
+  settings: Record<string, string | number | boolean | null>
 }
 
 export interface SourcePoint {
