@@ -38,11 +38,11 @@ Record observations here after testing:
 - 46-second display capture with system audio: succeeded on 2026-04-22, saved to `/Users/debsouryadatta/Library/Application Support/snapcast/projects/phase0-2026-04-22T11-43-51-540Z`.
 - 5-minute display capture:
 - Window capture:
-- Area capture:
+- Area capture: succeeded on 2026-04-22 as logical crop metadata over display capture, saved to `/Users/debsouryadatta/Library/Application Support/snapcast/projects/phase0-2026-04-22T12-15-45-517Z`; `capture.sourceType = "area"` and crop is `{ x: 212, y: 185, width: 1089, height: 613 }`.
 - Retina display: sample recorded at 3024 x 1964 VP9 from built-in Retina display.
 - Multi-monitor:
 - QuickTime playback:
-- FFmpeg probe: succeeded for `screen.webm`; video stream is VP9, 3024x1964. The first 30-second mic sample measured about 58 fps and reported non-monotonic DTS warnings during null decode, so timestamp stability needs follow-up on longer recordings.
+- FFmpeg probe: succeeded for `screen.webm`; video stream is VP9, 3024x1964. The first 30-second mic sample measured about 58 fps and reported non-monotonic DTS warnings during null decode, so timestamp stability needs follow-up on longer recordings. Project save now probes WebM duration with FFmpeg decode output when the container reports `Duration: N/A`.
 
 ---
 

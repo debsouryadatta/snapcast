@@ -198,17 +198,56 @@ h3 {
   text-align: left;
 }
 
+.picker-tabs {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+  margin-bottom: 16px;
+}
+
+.picker-tabs button {
+  min-height: 36px;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.06);
+  color: #d7dbe5;
+  font-weight: 800;
+  text-transform: capitalize;
+}
+
+.picker-tabs button[aria-selected="true"] {
+  border-color: #63e6be;
+  background: rgba(99, 230, 190, 0.16);
+  color: #c5ffeb;
+}
+
 .source-card.selected {
   border-color: #63e6be;
   box-shadow: 0 0 0 2px rgba(99, 230, 190, 0.18);
 }
 
-.source-card img {
+.source-thumb {
+  position: relative;
+  display: block;
+  overflow: hidden;
   width: 100%;
   aspect-ratio: 16 / 9;
   border-radius: 6px;
-  object-fit: cover;
   background: #08090b;
+}
+
+.source-thumb img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.area-overlay {
+  position: absolute;
+  border: 2px solid #63e6be;
+  border-radius: 6px;
+  background: rgba(99, 230, 190, 0.18);
+  box-shadow: 0 0 0 999px rgba(0, 0, 0, 0.42);
 }
 
 .source-card span {
@@ -246,6 +285,69 @@ h3 {
   width: 18px;
   height: 18px;
   accent-color: #63e6be;
+}
+
+.area-controls {
+  display: grid;
+  gap: 12px;
+  padding: 12px;
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.06);
+}
+
+.area-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  color: #dfe4ee;
+  font-weight: 800;
+}
+
+.area-heading div {
+  display: flex;
+  gap: 8px;
+}
+
+.mini-button {
+  min-height: 28px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: 6px;
+  background: rgba(255, 255, 255, 0.1);
+  color: #f6f4ef;
+  font-weight: 800;
+}
+
+.area-input-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 8px;
+}
+
+.area-input-grid label {
+  display: grid;
+  gap: 5px;
+  color: #aeb4c1;
+  font-size: 11px;
+  font-weight: 800;
+  text-transform: uppercase;
+}
+
+.area-input-grid input {
+  width: 100%;
+  min-height: 34px;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 6px;
+  background: rgba(0, 0, 0, 0.2);
+  color: #f6f4ef;
+  padding: 0 8px;
+}
+
+.record-actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
 }
 
 .primary-button,

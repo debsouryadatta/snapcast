@@ -7,12 +7,14 @@ import type {
   MediaTrackSnapshot,
   PermissionStatusSnapshot,
   Phase0SaveResult,
+  Rect,
   RuntimeVersions,
   SerializedBlob
 } from '../../shared/types'
 import './styles.css'
 
 type AppView = 'recorder' | 'editor'
+type RecordingMode = 'display' | 'window' | 'area'
 type RecordingStatus = 'idle' | 'preparing' | 'recording' | 'saving' | 'saved' | 'error'
 
 interface ChunkRecorder {
@@ -42,7 +44,9 @@ function App(): React.JSX.Element {
   const [recentProjects, setRecentProjects] = useState<RecentProject[]>([])
   const [projectError, setProjectError] = useState('')
   const [sources, setSources] = useState<CaptureSource[]>([])
+  const [recordingMode, setRecordingMode] = useState<RecordingMode>('display')
   const [selectedSourceId, setSelectedSourceId] = useState('')
+  const [areaCrop, setAreaCrop] = useState<Rect>({ x: 0, y: 0, width: 640, height: 360 })
   const [includeMic, setIncludeMic] = useState(true)
   const [includeSystemAudio, setIncludeSystemAudio] = useState(false)
   const [status, setStatus] = useState<RecordingStatus>('idle')
@@ -59,9 +63,12 @@ function App(): React.JSX.Element {
   const startedAtUnixMsRef = useRef(0)
   const durationTimerRef = useRef<number | null>(null)
 
+  const displaySources = useMemo(() => sources.filter((source) => source.kind === 'screen'), [sources])
+  const windowSources = useMemo(() => sources.filter((source) => source.kind === 'window'), [sources])
+  const pickerSources = recordingMode === 'window' ? windowSources : displaySources
   const selectedSource = useMemo(
-    () => sources.find((source) => source.id === selectedSourceId) ?? sources[0],
-    [selectedSourceId, sources]
+    () => pickerSources.find((source) => source.id === selectedSourceId) ?? pickerSources[0],
+    [pickerSources, selectedSourceId]
   )
 
   const refreshSources = useCallback(async () => {
@@ -96,6 +103,18 @@ function App(): React.JSX.Element {
       stopTracks(micStreamRef.current)
     }
   }, [])
+
+  useEffect(() => {
+    setSelectedSourceId((current) => {
+      if (pickerSources.some((source) => source.id === current)) return current
+      return pickerSources[0]?.id ?? ''
+    })
+  }, [pickerSources])
+
+  useEffect(() => {
+    if (recordingMode !== 'area' || !selectedSource?.bounds) return
+    setAreaCrop(createDefaultAreaCrop(selectedSource.bounds))
+  }, [recordingMode, selectedSource])
 
   const createBlankProject = async (): Promise<void> => {
     try {
@@ -209,6 +228,11 @@ function App(): React.JSX.Element {
       const micPayload = micBlob
         ? await blobToSerializedBlob(micBlob, 'mic.webm', micRecorderRef.current?.mimeType ?? micBlob.type)
         : undefined
+      const captureSourceType = getCaptureSourceType(recordingMode, selectedSource)
+      const captureCrop =
+        captureSourceType === 'area' && selectedSource.bounds
+          ? ensureAreaCrop(areaCrop, selectedSource.bounds)
+          : undefined
 
       const result = await window.snapcast.savePhase0Recording({
         screen: screenPayload,
@@ -234,13 +258,14 @@ function App(): React.JSX.Element {
           durationMs: stoppedAtUnixMs - startedAtUnixMsRef.current,
           userAgent: navigator.userAgent,
           capture: {
-            sourceType: selectedSource.kind === 'screen' ? 'display' : 'window',
+            sourceType: captureSourceType,
             sourceId: selectedSource.id,
             sourceName: selectedSource.name,
             bounds: selectedSource.bounds,
             scaleFactor: selectedSource.scaleFactor,
             fps: 60,
-            startedAtMonotonicMs: 0
+            startedAtMonotonicMs: 0,
+            crop: captureCrop
           }
         },
         inputEvents
@@ -261,6 +286,26 @@ function App(): React.JSX.Element {
       micRecorderRef.current = null
       screenStreamRef.current = null
       micStreamRef.current = null
+    }
+  }
+
+  const cancelRecording = async (): Promise<void> => {
+    try {
+      stopDurationTimer()
+      setStatus('idle')
+      await Promise.all([
+        screenRecorderRef.current?.stop() ?? Promise.resolve(undefined),
+        micRecorderRef.current?.stop() ?? Promise.resolve(undefined),
+        safeStopInputLog()
+      ])
+    } finally {
+      stopTracks(screenStreamRef.current)
+      stopTracks(micStreamRef.current)
+      screenRecorderRef.current = null
+      micRecorderRef.current = null
+      screenStreamRef.current = null
+      micStreamRef.current = null
+      setDurationMs(0)
     }
   }
 
@@ -335,20 +380,43 @@ function App(): React.JSX.Element {
                 </button>
               </div>
 
+              <div className="picker-tabs" role="tablist" aria-label="Recording source type">
+                {(['display', 'window', 'area'] as RecordingMode[]).map((mode) => (
+                  <button
+                    aria-selected={recordingMode === mode}
+                    key={mode}
+                    role="tab"
+                    type="button"
+                    onClick={() => setRecordingMode(mode)}
+                  >
+                    {mode}
+                  </button>
+                ))}
+              </div>
+
               <div className="source-grid">
-                {sources.map((source) => (
+                {pickerSources.map((source) => (
                   <button
                     className={`source-card ${source.id === selectedSource?.id ? 'selected' : ''}`}
                     key={source.id}
                     type="button"
                     onClick={() => setSelectedSourceId(source.id)}
                   >
-                    <img src={source.thumbnailDataUrl} alt="" />
+                    <span className="source-thumb">
+                      <img src={source.thumbnailDataUrl} alt="" />
+                      {recordingMode === 'area' && source.id === selectedSource?.id ? (
+                        <span className="area-overlay" style={areaOverlayStyle(source, areaCrop)} />
+                      ) : null}
+                    </span>
                     <span>{source.name}</span>
-                    <small>{source.kind}</small>
+                    <small>{recordingMode === 'area' ? 'area source' : source.kind}</small>
                   </button>
                 ))}
               </div>
+
+              {pickerSources.length === 0 ? (
+                <p className="muted-copy">No {recordingMode} sources available.</p>
+              ) : null}
             </section>
 
             <aside className="panel controls-panel">
@@ -385,15 +453,33 @@ function App(): React.JSX.Element {
                 <span>Attempt system audio</span>
               </label>
 
+              {recordingMode === 'area' && selectedSource?.bounds ? (
+                <AreaControls
+                  bounds={selectedSource.bounds}
+                  crop={areaCrop}
+                  disabled={isRecording}
+                  onChange={setAreaCrop}
+                />
+              ) : null}
+
               <div className={`status-pill ${status}`}>{statusLabel(status, durationMs)}</div>
 
-              {canRecord ? (
+              {status === 'recording' ? (
+                <div className="record-actions">
+                  <button className="danger-button" type="button" onClick={stopRecording}>
+                    Stop and save
+                  </button>
+                  <button className="secondary-button" type="button" onClick={cancelRecording}>
+                    Cancel
+                  </button>
+                </div>
+              ) : canRecord ? (
                 <button className="primary-button" type="button" onClick={startRecording}>
                   Start recording
                 </button>
               ) : (
-                <button className="danger-button" type="button" onClick={stopRecording}>
-                  Stop and save
+                <button className="primary-button" disabled type="button">
+                  Working
                 </button>
               )}
 
@@ -461,6 +547,62 @@ function App(): React.JSX.Element {
       durationTimerRef.current = null
     }
   }
+}
+
+interface AreaControlsProps {
+  bounds: Rect
+  crop: Rect
+  disabled: boolean
+  onChange: (crop: Rect) => void
+}
+
+function AreaControls({ bounds, crop, disabled, onChange }: AreaControlsProps): React.JSX.Element {
+  const safeCrop = ensureAreaCrop(crop, bounds)
+
+  const updateField = (field: keyof Rect, value: number): void => {
+    onChange(ensureAreaCrop({ ...safeCrop, [field]: value }, bounds))
+  }
+
+  return (
+    <div className="area-controls">
+      <div className="area-heading">
+        <span>Area rectangle</span>
+        <div>
+          <button
+            className="mini-button"
+            disabled={disabled}
+            type="button"
+            onClick={() => onChange(createDefaultAreaCrop(bounds))}
+          >
+            16:9
+          </button>
+          <button
+            className="mini-button"
+            disabled={disabled}
+            type="button"
+            onClick={() => onChange({ x: 0, y: 0, width: bounds.width, height: bounds.height })}
+          >
+            Full
+          </button>
+        </div>
+      </div>
+
+      <div className="area-input-grid">
+        {(['x', 'y', 'width', 'height'] as (keyof Rect)[]).map((field) => (
+          <label key={field}>
+            <span>{field}</span>
+            <input
+              disabled={disabled}
+              min={field === 'width' || field === 'height' ? 32 : 0}
+              type="number"
+              value={Math.round(safeCrop[field])}
+              onChange={(event) => updateField(field, Number(event.currentTarget.value))}
+            />
+          </label>
+        ))}
+      </div>
+    </div>
+  )
 }
 
 interface EditorShellProps {
@@ -676,6 +818,65 @@ async function safeStopInputLog(): Promise<void> {
 
 function stopTracks(stream: MediaStream | null): void {
   stream?.getTracks().forEach((track) => track.stop())
+}
+
+function getCaptureSourceType(
+  recordingMode: RecordingMode,
+  source: CaptureSource
+): 'display' | 'window' | 'area' {
+  if (recordingMode === 'area') return 'area'
+  return source.kind === 'screen' ? 'display' : 'window'
+}
+
+function areaOverlayStyle(source: CaptureSource, crop: Rect): React.CSSProperties {
+  if (!source.bounds) return {}
+  const safeCrop = ensureAreaCrop(crop, source.bounds)
+  return {
+    left: `${(safeCrop.x / source.bounds.width) * 100}%`,
+    top: `${(safeCrop.y / source.bounds.height) * 100}%`,
+    width: `${(safeCrop.width / source.bounds.width) * 100}%`,
+    height: `${(safeCrop.height / source.bounds.height) * 100}%`
+  }
+}
+
+function ensureAreaCrop(crop: Rect, bounds: Rect): Rect {
+  if (bounds.width <= 0 || bounds.height <= 0) {
+    return { x: 0, y: 0, width: 32, height: 32 }
+  }
+
+  const fallback = createDefaultAreaCrop(bounds)
+  const width = clampNumber(
+    Number.isFinite(crop.width) ? Math.round(crop.width) : fallback.width,
+    32,
+    bounds.width
+  )
+  const height = clampNumber(
+    Number.isFinite(crop.height) ? Math.round(crop.height) : fallback.height,
+    32,
+    bounds.height
+  )
+
+  return {
+    x: clampNumber(Number.isFinite(crop.x) ? Math.round(crop.x) : fallback.x, 0, bounds.width - width),
+    y: clampNumber(Number.isFinite(crop.y) ? Math.round(crop.y) : fallback.y, 0, bounds.height - height),
+    width,
+    height
+  }
+}
+
+function createDefaultAreaCrop(bounds: Rect): Rect {
+  const width = Math.round(bounds.width * 0.72)
+  const height = Math.min(Math.round(width * (9 / 16)), Math.round(bounds.height * 0.72))
+  return {
+    x: Math.round((bounds.width - width) / 2),
+    y: Math.round((bounds.height - height) / 2),
+    width,
+    height
+  }
+}
+
+function clampNumber(value: number, min: number, max: number): number {
+  return Math.min(Math.max(value, min), Math.max(min, max))
 }
 
 function snapshotMediaTracks(tracks: MediaStreamTrack[]): MediaTrackSnapshot[] {

@@ -8,6 +8,7 @@ import {
   type SnapcastProject
 } from '../../shared/projectSchema'
 import type { Phase0RecordingPayload, Phase0SaveResult } from '../../shared/types'
+import { probeMediaDuration } from '../media/mediaProbe'
 import { rememberRecentProject } from './projectStore'
 
 export async function savePhase0ProjectBundle(
@@ -35,6 +36,9 @@ export async function savePhase0ProjectBundle(
   const metadataPath = path.join(metadataDir, 'phase0-recording.json')
   const inputEventsPath = path.join(metadataDir, 'input-events.json')
   const projectPath = path.join(folderPath, 'project.json')
+  const fallbackDuration = payload.metadata.durationMs / 1000
+  const durationProbe = await probeMediaDuration(screenPath, fallbackDuration)
+  const duration = durationProbe.durationSeconds
 
   await fs.writeFile(metadataPath, JSON.stringify(payload.metadata, null, 2))
   await fs.writeFile(inputEventsPath, JSON.stringify(payload.inputEvents, null, 2))
@@ -48,7 +52,7 @@ export async function savePhase0ProjectBundle(
     media: {
       screenVideoPath: relativeToProject(folderPath, screenPath),
       micAudioPath: micPath ? relativeToProject(folderPath, micPath) : undefined,
-      duration: payload.metadata.durationMs / 1000,
+      duration,
       capture: {
         ...payload.metadata.capture,
         sourceType:
@@ -64,7 +68,7 @@ export async function savePhase0ProjectBundle(
     },
     timeline: {
       trimStart: 0,
-      trimEnd: payload.metadata.durationMs / 1000,
+      trimEnd: duration,
       cuts: []
     },
     render: createDefaultRenderConfig(),

@@ -46,7 +46,7 @@ Goal: prove the riskiest media pieces before building the full app.
 - [x] Record a full display for 30 seconds at 1080p.
 - [ ] Record a full display for 5 minutes at 1080p.
 - [ ] Record a single window.
-- [ ] Record a selected rectangular area.
+- [x] Record a selected rectangular area.
 - [x] Test capture on a Retina display.
 - [ ] Test capture on a non-primary display.
 - [ ] Test capture with multiple monitors attached.
@@ -278,40 +278,42 @@ Goal: record screen/window/area plus microphone into a project.
 
 ### 2.2 Recording Picker
 
-- [ ] Build display/window/area tabs.
-- [ ] List available displays.
-- [ ] List available windows.
-- [ ] Show source thumbnails.
-- [ ] Add selected source state.
-- [ ] Add area selection overlay.
-- [ ] Add microphone on/off toggle.
-- [ ] Add basic recording settings.
-- [ ] Add start recording button.
+- [x] Build display/window/area tabs.
+- [x] List available displays.
+- [x] List available windows.
+- [x] Show source thumbnails.
+- [x] Add selected source state.
+- [x] Add area selection overlay.
+- [x] Add microphone on/off toggle.
+- [x] Add basic recording settings.
+- [x] Add start recording button.
 - [ ] Add source unavailable state.
 
 ### 2.3 Recording Control
 
 - [ ] Add countdown.
-- [ ] Add floating recording control.
-- [ ] Show recording duration.
-- [ ] Add stop button.
-- [ ] Add cancel recording button.
+- [x] Add floating recording control.
+- [x] Show recording duration.
+- [x] Add stop button.
+- [x] Add cancel recording button.
 - [ ] Add keyboard shortcut placeholder.
 - [ ] Handle recording errors.
-- [ ] Clean up streams after stop/cancel.
+- [x] Clean up streams after stop/cancel.
 
 ### 2.4 Media Capture
 
-- [ ] Start screen/window/area recording.
+- [x] Start screen/window/area recording.
 - [ ] Start microphone recording when enabled.
 - [ ] Start event logging at same logical start time.
-- [ ] Save raw screen video.
+- [x] Save raw screen video.
 - [ ] Save mic audio or muxed audio.
-- [ ] Save capture metadata.
-- [ ] Save event logs.
-- [ ] Probe media duration with FFmpeg.
+- [x] Save capture metadata.
+- [x] Save event logs.
+- [x] Probe media duration with FFmpeg.
 - [ ] Generate proxy media if needed for preview.
-- [ ] Open project in editor after stop.
+- [x] Open project in editor after stop.
+
+  Note: 2026-04-22 area-mode manual pass recorded a centered 16:9 crop over the display source, saved `capture.sourceType = "area"` and `capture.crop`, probed the WebM duration to 44.09 seconds from FFmpeg decode output, and opened the saved project in the editor. Cancel recording was manually checked and returned to idle without saving a new project.
 
 ### 2.5 Recording Edge Cases
 
@@ -328,10 +330,10 @@ Goal: record screen/window/area plus microphone into a project.
 
 - [ ] Record full display successfully.
 - [ ] Record window successfully.
-- [ ] Record area successfully.
+- [x] Record area successfully.
 - [ ] Record with microphone successfully.
 - [ ] Save all media into project bundle.
-- [ ] Reopen recorded project.
+- [x] Reopen recorded project.
 - [ ] Verify 5-minute sync target.
 - [ ] Update known risks based on results.
 
