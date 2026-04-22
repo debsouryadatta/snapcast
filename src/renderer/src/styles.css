@@ -774,6 +774,7 @@ h3 {
   position: absolute;
   top: 15px;
   left: 0;
+  z-index: 1;
   height: 100%;
   max-height: 22px;
   min-width: 72px;
@@ -785,6 +786,7 @@ h3 {
 .timeline-selection {
   position: absolute;
   top: 8px;
+  z-index: 0;
   height: 36px;
   border: 1px solid rgba(99, 230, 190, 0.72);
   border-radius: 8px;
@@ -792,10 +794,54 @@ h3 {
   box-shadow: inset 0 0 0 1px rgba(8, 9, 11, 0.3);
 }
 
+.timeline-waveform {
+  position: absolute;
+  top: 12px;
+  right: 8px;
+  bottom: 10px;
+  left: 8px;
+  z-index: 2;
+  display: grid;
+  gap: 2px;
+  align-items: center;
+  pointer-events: none;
+}
+
+.timeline-waveform i {
+  min-height: 2px;
+  border-radius: 999px;
+  background: rgba(246, 244, 239, 0.66);
+}
+
+.timeline-waveform.is-loading i {
+  background: rgba(174, 180, 193, 0.22);
+}
+
+.timeline-waveform.is-silent i {
+  background: rgba(246, 244, 239, 0.38);
+}
+
+.timeline-waveform-message {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  z-index: 2;
+  max-width: min(72%, 420px);
+  padding: 6px 10px;
+  border-radius: 8px;
+  background: rgba(8, 9, 11, 0.62);
+  color: #aeb4c1;
+  font-size: 12px;
+  font-weight: 800;
+  pointer-events: none;
+  transform: translate(-50%, -50%);
+}
+
 .timeline-play-progress {
   position: absolute;
   top: 24px;
   left: 0;
+  z-index: 3;
   height: 4px;
   border-radius: 999px;
   background: #63e6be;
@@ -805,6 +851,7 @@ h3 {
   position: absolute;
   top: 4px;
   bottom: 4px;
+  z-index: 4;
   width: 2px;
   border-radius: 999px;
   background: #f6f4ef;

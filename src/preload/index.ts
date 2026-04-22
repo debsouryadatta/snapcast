@@ -12,7 +12,8 @@ import type {
   Phase0SaveResult,
   PermissionStatusSnapshot,
   PreferredSourceRequest,
-  RuntimeVersions
+  RuntimeVersions,
+  WaveformData
 } from '../shared/types'
 
 const api = {
@@ -34,6 +35,7 @@ const api = {
   saveProject: (request: ProjectSaveRequest): Promise<ProjectOpenResult> =>
     invoke('project:save', request),
   listRecentProjects: (): Promise<RecentProject[]> => invoke('project:list-recents'),
+  getWaveform: (projectPath: string): Promise<WaveformData> => invoke('waveform:get', projectPath),
   revealPath: (filePath: string): Promise<void> => invoke('file:reveal', filePath)
 }
 

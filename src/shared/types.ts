@@ -103,6 +103,18 @@ export interface RuntimeVersions {
   v8: string
 }
 
+export type WaveformStatus = 'ready' | 'silent' | 'unavailable'
+
+export interface WaveformData {
+  duration: number
+  generatedAt: string
+  peaks: number[]
+  pointCount: number
+  sourcePath?: string
+  status: WaveformStatus
+  error?: string
+}
+
 export interface PermissionStatusSnapshot {
   microphone: string
   camera: string

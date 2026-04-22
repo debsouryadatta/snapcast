@@ -369,12 +369,12 @@ Goal: make recorded projects playable and editable at a basic level.
 
 ### 3.3 Waveform
 
-- [ ] Extract audio waveform data.
-- [ ] Render waveform.
-- [ ] Cache waveform data.
-- [ ] Show waveform loading state.
-- [ ] Handle silent audio.
-- [ ] Handle mic-less recording.
+- [x] Extract audio waveform data.
+- [x] Render waveform.
+- [x] Cache waveform data.
+- [x] Show waveform loading state.
+- [x] Handle silent audio.
+- [x] Handle mic-less recording.
 
 ### 3.4 Trim And Cut
 

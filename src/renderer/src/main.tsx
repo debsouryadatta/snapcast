@@ -9,13 +9,15 @@ import type {
   Phase0SaveResult,
   Rect,
   RuntimeVersions,
-  SerializedBlob
+  SerializedBlob,
+  WaveformData
 } from '../../shared/types'
 import './styles.css'
 
 type AppView = 'recorder' | 'editor'
 type RecordingMode = 'display' | 'window' | 'area'
 type RecordingStatus = 'idle' | 'preparing' | 'recording' | 'saving' | 'saved' | 'error'
+type WaveformLoadStatus = 'idle' | 'loading' | 'ready' | 'error'
 
 interface ChunkRecorder {
   mimeType: string
@@ -670,6 +672,9 @@ function EditorShell({
   const [isPreviewLoading, setIsPreviewLoading] = useState(Boolean(screenVideoUrl))
   const [previewError, setPreviewError] = useState('')
   const [previewAspectRatio, setPreviewAspectRatio] = useState('16 / 9')
+  const [waveform, setWaveform] = useState<WaveformData | null>(null)
+  const [waveformStatus, setWaveformStatus] = useState<WaveformLoadStatus>('idle')
+  const [waveformError, setWaveformError] = useState('')
   const timelineTrackRef = useRef<HTMLDivElement | null>(null)
   const effectivePreviewDuration = Math.max(previewDuration, media?.duration ?? 0, 0)
   const playheadPercent =
@@ -696,6 +701,38 @@ function EditorShell({
     setPreviewError('')
     setPreviewAspectRatio('16 / 9')
   }, [media?.duration, projectResult?.projectPath, screenVideoUrl])
+
+  useEffect(() => {
+    let canceled = false
+
+    if (!projectResult?.projectPath || !media) {
+      setWaveform(null)
+      setWaveformStatus('idle')
+      setWaveformError('')
+      return
+    }
+
+    setWaveformStatus('loading')
+    setWaveformError('')
+
+    window.snapcast
+      .getWaveform(projectResult.projectPath)
+      .then((nextWaveform) => {
+        if (canceled) return
+        setWaveform(nextWaveform)
+        setWaveformStatus('ready')
+      })
+      .catch((error) => {
+        if (canceled) return
+        setWaveform(null)
+        setWaveformStatus('error')
+        setWaveformError(formatError(error))
+      })
+
+    return () => {
+      canceled = true
+    }
+  }, [media, projectResult?.projectPath])
 
   const handlePreviewLoadedMetadata = (): void => {
     const video = previewVideoRef.current
@@ -920,6 +957,11 @@ function EditorShell({
               }}
             />
           ) : null}
+          <WaveformView
+            error={waveformError}
+            loadStatus={waveformStatus}
+            waveform={waveform}
+          />
           <div
             className="timeline-clip"
             style={{ width: media ? '100%' : '18%' }}
@@ -930,6 +972,44 @@ function EditorShell({
         </div>
       </section>
     </section>
+  )
+}
+
+interface WaveformViewProps {
+  error: string
+  loadStatus: WaveformLoadStatus
+  waveform: WaveformData | null
+}
+
+function WaveformView({ error, loadStatus, waveform }: WaveformViewProps): React.JSX.Element | null {
+  if (loadStatus === 'idle') return null
+
+  if (loadStatus === 'error') {
+    return <div className="timeline-waveform-message">{error || 'Waveform unavailable'}</div>
+  }
+
+  if (loadStatus === 'ready' && waveform?.status === 'unavailable') {
+    return <div className="timeline-waveform-message">{waveform.error ?? 'Waveform unavailable'}</div>
+  }
+
+  const peaks = loadStatus === 'loading' ? createPlaceholderWaveform() : waveform?.peaks ?? []
+  const isSilent = waveform?.status === 'silent'
+
+  return (
+    <div
+      aria-hidden="true"
+      className={`timeline-waveform${loadStatus === 'loading' ? ' is-loading' : ''}${
+        isSilent ? ' is-silent' : ''
+      }`}
+      style={{ gridTemplateColumns: `repeat(${Math.max(peaks.length, 1)}, minmax(1px, 1fr))` }}
+    >
+      {peaks.map((peak, index) => (
+        <i
+          key={`${index}-${peak}`}
+          style={{ height: `${Math.max(isSilent ? 4 : 8, Math.round(peak * 100))}%` }}
+        />
+      ))}
+    </div>
   )
 }
 
@@ -1165,6 +1245,13 @@ function createTimelineTicks(durationSeconds: number): TimelineTick[] {
       timeSeconds: durationSeconds * ratio,
       positionPercent: ratio * 100
     }
+  })
+}
+
+function createPlaceholderWaveform(): number[] {
+  return Array.from({ length: 80 }, (_, index) => {
+    const value = 0.14 + Math.abs(Math.sin(index * 0.64)) * 0.18
+    return Number(value.toFixed(4))
   })
 }
 

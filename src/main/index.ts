@@ -14,6 +14,7 @@ import path from 'node:path'
 import { performance } from 'node:perf_hooks'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 import { SNAPCAST_MEDIA_PROTOCOL, mediaUrlToFilePath } from './media/mediaProtocol'
+import { getProjectWaveform } from './media/waveform'
 import { savePhase0ProjectBundle } from './projects/projectBundle'
 import { createBlankProject, listRecentProjects, openProject, saveProject } from './projects/projectStore'
 import type { ProjectCreateRequest, ProjectSaveRequest } from '../shared/projectSchema'
@@ -365,6 +366,10 @@ function setupIpc(): void {
   })
 
   ipcMain.handle('project:list-recents', () => listRecentProjects(app.getPath('userData')))
+
+  ipcMain.handle('waveform:get', (_event, projectPath: unknown) =>
+    getProjectWaveform(validateString(projectPath, 'projectPath'))
+  )
 
   ipcMain.handle('file:reveal', (_event, filePath: unknown) => {
     shell.showItemInFolder(validateString(filePath, 'filePath'))
