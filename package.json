@@ -49,6 +49,12 @@
       "hardenedRuntime": true,
       "entitlements": "build/entitlements.mac.plist",
       "entitlementsInherit": "build/entitlements.mac.plist"
+    },
+    "extendInfo": {
+      "NSCameraUsageDescription": "Snapcast needs camera access when webcam recording is enabled.",
+      "NSMicrophoneUsageDescription": "Snapcast needs microphone access to record narration.",
+      "NSScreenCaptureUsageDescription": "Snapcast needs screen recording access to capture your selected screen, window, or area.",
+      "NSAudioCaptureUsageDescription": "Snapcast needs audio capture access to record system audio when enabled."
     }
   }
 }

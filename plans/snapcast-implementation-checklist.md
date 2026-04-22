@@ -939,6 +939,7 @@ Goal: grow beyond the local-only MVP after core quality is proven.
 - [ ] Keep main plan updated.
 - [ ] Keep this checklist updated.
 - [ ] Add architecture notes after Phase 0.
+- [x] Add README with current phase and commands.
 - [ ] Add permissions troubleshooting docs.
 - [ ] Add export troubleshooting docs.
 - [ ] Add known limitations section.
