@@ -30,6 +30,11 @@ interface SavedRecordingState {
   systemAudioTracks: number
 }
 
+interface TimelineTick {
+  timeSeconds: number
+  positionPercent: number
+}
+
 const screenMimeCandidates = [
   'video/webm;codecs=vp9,opus',
   'video/webm;codecs=vp8,opus',
@@ -665,6 +670,23 @@ function EditorShell({
   const [isPreviewLoading, setIsPreviewLoading] = useState(Boolean(screenVideoUrl))
   const [previewError, setPreviewError] = useState('')
   const [previewAspectRatio, setPreviewAspectRatio] = useState('16 / 9')
+  const timelineTrackRef = useRef<HTMLDivElement | null>(null)
+  const effectivePreviewDuration = Math.max(previewDuration, media?.duration ?? 0, 0)
+  const playheadPercent =
+    effectivePreviewDuration > 0
+      ? clampNumber((previewCurrentTime / effectivePreviewDuration) * 100, 0, 100)
+      : 0
+  const trimStart = media ? clampNumber(project?.timeline.trimStart ?? 0, 0, effectivePreviewDuration) : 0
+  const trimEnd = media
+    ? clampNumber(project?.timeline.trimEnd ?? effectivePreviewDuration, trimStart, effectivePreviewDuration)
+    : 0
+  const trimStartPercent =
+    effectivePreviewDuration > 0 ? (trimStart / effectivePreviewDuration) * 100 : 0
+  const trimEndPercent = effectivePreviewDuration > 0 ? (trimEnd / effectivePreviewDuration) * 100 : 0
+  const timelineTicks = useMemo(
+    () => createTimelineTicks(effectivePreviewDuration),
+    [effectivePreviewDuration]
+  )
 
   useEffect(() => {
     setPreviewCurrentTime(0)
@@ -716,9 +738,20 @@ function EditorShell({
 
   const seekPreview = (timeSeconds: number): void => {
     const video = previewVideoRef.current
-    const clampedTime = clampNumber(timeSeconds, 0, previewDuration)
+    const clampedTime = clampNumber(timeSeconds, 0, effectivePreviewDuration)
     setPreviewCurrentTime(clampedTime)
     if (video) video.currentTime = clampedTime
+  }
+
+  const seekTimelineFromPointer = (clientX: number): void => {
+    if (!screenVideoUrl || effectivePreviewDuration <= 0 || previewError) return
+
+    const track = timelineTrackRef.current
+    if (!track) return
+
+    const bounds = track.getBoundingClientRect()
+    const ratio = clampNumber((clientX - bounds.left) / bounds.width, 0, 1)
+    seekPreview(ratio * effectivePreviewDuration)
   }
 
   if (!project) {
@@ -851,22 +884,49 @@ function EditorShell({
           <input
             aria-label="Preview position"
             className="timeline-scrubber"
-            disabled={!screenVideoUrl || previewDuration <= 0 || Boolean(previewError)}
-            max={Math.max(previewDuration, 0)}
+            disabled={!screenVideoUrl || effectivePreviewDuration <= 0 || Boolean(previewError)}
+            max={Math.max(effectivePreviewDuration, 0)}
             min={0}
             step={0.01}
             type="range"
-            value={Math.min(previewCurrentTime, previewDuration || 0)}
+            value={Math.min(previewCurrentTime, effectivePreviewDuration || 0)}
             onChange={(event) => seekPreview(Number(event.currentTarget.value))}
           />
-          <span>{formatDuration(previewDuration * 1000)}</span>
+          <span>{formatDuration(effectivePreviewDuration * 1000)}</span>
         </div>
-        <div className="timeline-track">
+        <div className="time-ruler" aria-hidden="true">
+          {timelineTicks.map((tick) => (
+            <span
+              className="time-ruler-tick"
+              key={`${tick.timeSeconds}-${tick.positionPercent}`}
+              style={{ left: `${tick.positionPercent}%` }}
+            >
+              <i />
+              <em>{formatDuration(tick.timeSeconds * 1000)}</em>
+            </span>
+          ))}
+        </div>
+        <div
+          className="timeline-track"
+          ref={timelineTrackRef}
+          onClick={(event) => seekTimelineFromPointer(event.clientX)}
+        >
+          {media ? (
+            <div
+              className="timeline-selection"
+              style={{
+                left: `${trimStartPercent}%`,
+                width: `${Math.max(trimEndPercent - trimStartPercent, 0)}%`
+              }}
+            />
+          ) : null}
           <div
             className="timeline-clip"
             style={{ width: media ? '100%' : '18%' }}
             title={media?.screenVideoPath ?? 'Blank clip'}
           />
+          <div className="timeline-play-progress" style={{ width: `${playheadPercent}%` }} />
+          <div className="timeline-playhead" style={{ left: `${playheadPercent}%` }} />
         </div>
       </section>
     </section>
@@ -1091,6 +1151,21 @@ function formatDuration(durationMs: number): string {
   const minutes = Math.floor(totalSeconds / 60)
   const seconds = totalSeconds % 60
   return `${minutes}:${seconds.toString().padStart(2, '0')}`
+}
+
+function createTimelineTicks(durationSeconds: number): TimelineTick[] {
+  if (durationSeconds <= 0) {
+    return [{ timeSeconds: 0, positionPercent: 0 }]
+  }
+
+  const divisions = durationSeconds <= 30 ? 4 : durationSeconds <= 120 ? 5 : 6
+  return Array.from({ length: divisions + 1 }, (_, index) => {
+    const ratio = index / divisions
+    return {
+      timeSeconds: durationSeconds * ratio,
+      positionPercent: ratio * 100
+    }
+  })
 }
 
 function formatShortDate(value: string): string {

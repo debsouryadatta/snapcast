@@ -359,12 +359,12 @@ Goal: make recorded projects playable and editable at a basic level.
 ### 3.2 Timeline Base
 
 - [x] Render timeline container.
-- [ ] Render time ruler.
-- [ ] Render playhead.
+- [x] Render time ruler.
+- [x] Render playhead.
 - [x] Drag playhead to scrub.
 - [x] Click timeline to seek.
 - [ ] Zoom timeline scale if needed.
-- [ ] Show selected range.
+- [x] Show selected range.
 - [x] Keep timeline synced with video playback.
 
 ### 3.3 Waveform
