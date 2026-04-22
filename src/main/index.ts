@@ -3,6 +3,8 @@ import {
   BrowserWindow,
   desktopCapturer,
   ipcMain,
+  net,
+  protocol,
   screen,
   session,
   shell,
@@ -10,7 +12,8 @@ import {
 } from 'electron'
 import path from 'node:path'
 import { performance } from 'node:perf_hooks'
-import { fileURLToPath } from 'node:url'
+import { fileURLToPath, pathToFileURL } from 'node:url'
+import { SNAPCAST_MEDIA_PROTOCOL, mediaUrlToFilePath } from './media/mediaProtocol'
 import { savePhase0ProjectBundle } from './projects/projectBundle'
 import { createBlankProject, listRecentProjects, openProject, saveProject } from './projects/projectStore'
 import type { ProjectCreateRequest, ProjectSaveRequest } from '../shared/projectSchema'
@@ -30,6 +33,18 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url))
 
 let mainWindow: BrowserWindow | null = null
 let preferredSource: PreferredSourceRequest | null = null
+
+protocol.registerSchemesAsPrivileged([
+  {
+    scheme: SNAPCAST_MEDIA_PROTOCOL,
+    privileges: {
+      standard: true,
+      secure: true,
+      stream: true,
+      supportFetchAPI: true
+    }
+  }
+])
 
 class InputTracker {
   private cursorTimer: NodeJS.Timeout | null = null
@@ -256,6 +271,26 @@ function setupDisplayMediaHandler(): void {
   })
 }
 
+async function setupMediaProtocolHandler(): Promise<void> {
+  if (protocol.isProtocolHandled(SNAPCAST_MEDIA_PROTOCOL)) return
+
+  protocol.handle(SNAPCAST_MEDIA_PROTOCOL, async (request) => {
+    try {
+      const filePath = mediaUrlToFilePath(request.url)
+      if (!isPathInside(path.join(app.getPath('userData'), 'projects'), filePath)) {
+        return new Response('Not found', { status: 404 })
+      }
+
+      return net.fetch(pathToFileURL(filePath).toString(), {
+        headers: request.headers
+      })
+    } catch (error) {
+      const message = error instanceof Error ? error.message : 'Media request failed.'
+      return new Response(message, { status: 404 })
+    }
+  })
+}
+
 function setupIpc(): void {
   ipcMain.handle('runtime:get-versions', () => ({
     electron: process.versions.electron,
@@ -414,7 +449,13 @@ function assertObject(value: unknown, name: string): asserts value is Record<str
   }
 }
 
-app.whenReady().then(() => {
+function isPathInside(parentPath: string, childPath: string): boolean {
+  const relativePath = path.relative(parentPath, childPath)
+  return Boolean(relativePath) && !relativePath.startsWith('..') && !path.isAbsolute(relativePath)
+}
+
+app.whenReady().then(async () => {
+  await setupMediaProtocolHandler()
   setupDisplayMediaHandler()
   setupIpc()
   createWindow()

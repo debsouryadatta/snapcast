@@ -5,10 +5,12 @@ import {
   createDefaultRenderConfig,
   SNAPCAST_PROJECT_SCHEMA_VERSION,
   type ProjectCreateRequest,
+  type ProjectAssets,
   type ProjectOpenResult,
   type RecentProject,
   type SnapcastProject
 } from '../../shared/projectSchema'
+import { filePathToMediaUrl } from '../media/mediaProtocol'
 import { migrateProject } from '../../shared/projectMigrations'
 import { readSnapcastProject } from './readProject'
 
@@ -55,7 +57,7 @@ export async function createBlankProject(
   await writeProject(projectPath, project)
   await rememberRecentProject(baseDir, projectPath, project)
 
-  return { projectPath, folderPath, project }
+  return { projectPath, folderPath, project, assets: {} }
 }
 
 export async function openProject(baseDir: string, projectPath: string): Promise<ProjectOpenResult> {
@@ -66,7 +68,8 @@ export async function openProject(baseDir: string, projectPath: string): Promise
   return {
     projectPath: absoluteProjectPath,
     folderPath: path.dirname(absoluteProjectPath),
-    project
+    project,
+    assets: resolveProjectAssets(absoluteProjectPath, project)
   }
 }
 
@@ -87,7 +90,8 @@ export async function saveProject(
   return {
     projectPath: absoluteProjectPath,
     folderPath: path.dirname(absoluteProjectPath),
-    project: migratedProject
+    project: migratedProject,
+    assets: resolveProjectAssets(absoluteProjectPath, migratedProject)
   }
 }
 
@@ -152,6 +156,30 @@ function recentProjectsPath(baseDir: string): string {
 function normalizeProjectName(name: string | undefined): string | undefined {
   const normalized = name?.trim()
   return normalized ? normalized : undefined
+}
+
+function resolveProjectAssets(projectPath: string, project: SnapcastProject): ProjectAssets {
+  const projectDir = path.dirname(projectPath)
+  const media = project.media
+  if (!media) return {}
+
+  return {
+    screenVideoUrl: resolveProjectAssetUrl(projectDir, media.screenVideoPath),
+    micAudioUrl: resolveProjectAssetUrl(projectDir, media.micAudioPath),
+    systemAudioUrl: resolveProjectAssetUrl(projectDir, media.systemAudioPath),
+    cameraVideoUrl: resolveProjectAssetUrl(projectDir, media.cameraVideoPath),
+    proxyVideoUrl: resolveProjectAssetUrl(projectDir, media.proxyVideoPath)
+  }
+}
+
+function resolveProjectAssetUrl(projectDir: string, relativePath: string | undefined): string | undefined {
+  if (!relativePath) return undefined
+
+  const absolutePath = path.resolve(projectDir, relativePath)
+  const relativeFromProject = path.relative(projectDir, absolutePath)
+  if (relativeFromProject.startsWith('..') || path.isAbsolute(relativeFromProject)) return undefined
+
+  return filePathToMediaUrl(absolutePath)
 }
 
 function isRecentProjectRecord(value: unknown): value is RecentProjectRecord {

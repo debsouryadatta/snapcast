@@ -27,6 +27,15 @@ export interface ProjectOpenResult {
   projectPath: string
   folderPath: string
   project: SnapcastProject
+  assets: ProjectAssets
+}
+
+export interface ProjectAssets {
+  screenVideoUrl?: string
+  micAudioUrl?: string
+  systemAudioUrl?: string
+  cameraVideoUrl?: string
+  proxyVideoUrl?: string
 }
 
 export interface RecentProject {

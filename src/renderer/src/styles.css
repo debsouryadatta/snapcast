@@ -588,12 +588,47 @@ h3 {
 }
 
 .preview-frame {
+  position: relative;
   overflow: hidden;
   width: 78%;
   aspect-ratio: 16 / 10;
   border-radius: 8px;
   background: #171a20;
   box-shadow: 0 22px 46px rgba(0, 0, 0, 0.28);
+}
+
+.preview-frame.has-video {
+  display: grid;
+  width: min(86%, 760px);
+  background: #060708;
+  place-items: center;
+}
+
+.preview-video {
+  display: block;
+  width: 100%;
+  height: 100%;
+  background: #060708;
+  object-fit: contain;
+}
+
+.preview-overlay {
+  position: absolute;
+  right: 16px;
+  bottom: 16px;
+  max-width: min(78%, 420px);
+  padding: 9px 12px;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  border-radius: 8px;
+  background: rgba(10, 12, 15, 0.86);
+  color: #f6f4ef;
+  font-size: 12px;
+  font-weight: 800;
+}
+
+.preview-overlay.error {
+  border-color: rgba(255, 139, 139, 0.42);
+  color: #ffd4d4;
 }
 
 .preview-window-bar {
@@ -655,6 +690,39 @@ h3 {
   justify-content: space-between;
   gap: 16px;
   color: #dfe4ee;
+}
+
+.preview-controls {
+  display: grid;
+  grid-template-columns: 44px max-content minmax(160px, 1fr) max-content;
+  gap: 12px;
+  align-items: center;
+  color: #aeb4c1;
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+
+.transport-button {
+  display: grid;
+  width: 44px;
+  height: 34px;
+  place-items: center;
+  border: 0;
+  border-radius: 8px;
+  background: #63e6be;
+  color: #101114;
+  font-weight: 900;
+  cursor: pointer;
+}
+
+.transport-button:disabled {
+  cursor: not-allowed;
+  opacity: 0.45;
+}
+
+.timeline-scrubber {
+  width: 100%;
+  accent-color: #63e6be;
 }
 
 .timeline-track {

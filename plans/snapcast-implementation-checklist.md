@@ -345,27 +345,27 @@ Goal: make recorded projects playable and editable at a basic level.
 
 ### 3.1 Media Preview
 
-- [ ] Load recorded video in editor.
-- [ ] Show loading state while media initializes.
-- [ ] Display correct aspect ratio.
-- [ ] Play video.
-- [ ] Pause video.
-- [ ] Seek video.
-- [ ] Show current time.
-- [ ] Show duration.
-- [ ] Handle missing media file.
-- [ ] Handle unsupported media file.
+- [x] Load recorded video in editor.
+- [x] Show loading state while media initializes.
+- [x] Display correct aspect ratio.
+- [x] Play video.
+- [x] Pause video.
+- [x] Seek video.
+- [x] Show current time.
+- [x] Show duration.
+- [x] Handle missing media file.
+- [x] Handle unsupported media file.
 
 ### 3.2 Timeline Base
 
-- [ ] Render timeline container.
+- [x] Render timeline container.
 - [ ] Render time ruler.
 - [ ] Render playhead.
-- [ ] Drag playhead to scrub.
-- [ ] Click timeline to seek.
+- [x] Drag playhead to scrub.
+- [x] Click timeline to seek.
 - [ ] Zoom timeline scale if needed.
 - [ ] Show selected range.
-- [ ] Keep timeline synced with video playback.
+- [x] Keep timeline synced with video playback.
 
 ### 3.3 Waveform
 

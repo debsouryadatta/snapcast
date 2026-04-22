@@ -27,6 +27,8 @@ Implemented so far:
   with FFmpeg before opening in the editor.
 - Permission status and recovery plumbing for screen, microphone, camera,
   system-audio, and Accessibility checks, plus normalized IPC errors.
+- Editor media preview for saved recordings with file-backed video loading,
+  aspect-ratio detection, play/pause, seek, loading, and media error states.
 - Runtime environment report template.
 - Coordinate mapping utility with tests for Retina, window, area, multi-monitor,
   and crop cases.

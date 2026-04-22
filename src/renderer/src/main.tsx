@@ -657,6 +657,69 @@ function EditorShell({
 }: EditorShellProps): React.JSX.Element {
   const project = projectResult?.project ?? null
   const media = project?.media ?? null
+  const screenVideoUrl = projectResult?.assets.screenVideoUrl ?? ''
+  const previewVideoRef = useRef<HTMLVideoElement | null>(null)
+  const [previewCurrentTime, setPreviewCurrentTime] = useState(0)
+  const [previewDuration, setPreviewDuration] = useState(0)
+  const [isPreviewPlaying, setIsPreviewPlaying] = useState(false)
+  const [isPreviewLoading, setIsPreviewLoading] = useState(Boolean(screenVideoUrl))
+  const [previewError, setPreviewError] = useState('')
+  const [previewAspectRatio, setPreviewAspectRatio] = useState('16 / 9')
+
+  useEffect(() => {
+    setPreviewCurrentTime(0)
+    setPreviewDuration(media?.duration ?? 0)
+    setIsPreviewPlaying(false)
+    setIsPreviewLoading(Boolean(screenVideoUrl))
+    setPreviewError('')
+    setPreviewAspectRatio('16 / 9')
+  }, [media?.duration, projectResult?.projectPath, screenVideoUrl])
+
+  const handlePreviewLoadedMetadata = (): void => {
+    const video = previewVideoRef.current
+    if (!video) return
+
+    const nextDuration =
+      Number.isFinite(video.duration) && video.duration > 0 ? video.duration : media?.duration ?? 0
+    setPreviewDuration(nextDuration)
+    setPreviewCurrentTime(video.currentTime)
+    setIsPreviewLoading(false)
+    setPreviewError('')
+
+    if (video.videoWidth > 0 && video.videoHeight > 0) {
+      setPreviewAspectRatio(`${video.videoWidth} / ${video.videoHeight}`)
+    }
+  }
+
+  const handlePreviewError = (): void => {
+    setIsPreviewLoading(false)
+    setIsPreviewPlaying(false)
+    setPreviewError('Video file could not be loaded. It may be missing or unsupported.')
+  }
+
+  const togglePreviewPlayback = async (): Promise<void> => {
+    const video = previewVideoRef.current
+    if (!video || previewError) return
+
+    try {
+      if (video.paused || video.ended) {
+        if (video.ended) video.currentTime = 0
+        await video.play()
+      } else {
+        video.pause()
+      }
+    } catch (playbackError) {
+      setPreviewError(formatError(playbackError))
+      setIsPreviewPlaying(false)
+    }
+  }
+
+  const seekPreview = (timeSeconds: number): void => {
+    const video = previewVideoRef.current
+    const clampedTime = clampNumber(timeSeconds, 0, previewDuration)
+    setPreviewCurrentTime(clampedTime)
+    if (video) video.currentTime = clampedTime
+  }
 
   if (!project) {
     return (
@@ -701,12 +764,41 @@ function EditorShell({
 
       <section className="preview-stage" aria-label="Preview">
         <div className="preview-canvas">
-          <div className="preview-frame">
-            <div className="preview-window-bar" />
-            <div className="preview-content">
-              <strong>{project.name}</strong>
-              <span>{media ? media.screenVideoPath : 'Blank project'}</span>
-            </div>
+          <div
+            className={`preview-frame${screenVideoUrl ? ' has-video' : ''}`}
+            style={{ aspectRatio: screenVideoUrl ? previewAspectRatio : '16 / 10' }}
+          >
+            {screenVideoUrl ? (
+              <>
+                <video
+                  className="preview-video"
+                  preload="metadata"
+                  ref={previewVideoRef}
+                  src={screenVideoUrl}
+                  onCanPlay={() => setIsPreviewLoading(false)}
+                  onEnded={() => setIsPreviewPlaying(false)}
+                  onError={handlePreviewError}
+                  onLoadedMetadata={handlePreviewLoadedMetadata}
+                  onLoadStart={() => {
+                    setIsPreviewLoading(true)
+                    setPreviewError('')
+                  }}
+                  onPause={() => setIsPreviewPlaying(false)}
+                  onPlay={() => setIsPreviewPlaying(true)}
+                  onTimeUpdate={(event) => setPreviewCurrentTime(event.currentTarget.currentTime)}
+                />
+                {isPreviewLoading ? <div className="preview-overlay">Loading media</div> : null}
+                {previewError ? <div className="preview-overlay error">{previewError}</div> : null}
+              </>
+            ) : (
+              <>
+                <div className="preview-window-bar" />
+                <div className="preview-content">
+                  <strong>{project.name}</strong>
+                  <span>{media ? 'Media file unavailable' : 'Blank project'}</span>
+                </div>
+              </>
+            )}
           </div>
         </div>
       </section>
@@ -742,7 +834,32 @@ function EditorShell({
       <section className="timeline-panel" aria-label="Timeline">
         <div className="timeline-heading">
           <strong>{project.name}</strong>
-          <span>{media ? formatDuration(media.duration * 1000) : 'No media'}</span>
+          <span>{media ? formatDuration(previewDuration * 1000) : 'No media'}</span>
+        </div>
+        <div className="preview-controls">
+          <button
+            aria-label={isPreviewPlaying ? 'Pause preview' : 'Play preview'}
+            className="transport-button"
+            disabled={!screenVideoUrl || Boolean(previewError)}
+            title={isPreviewPlaying ? 'Pause' : 'Play'}
+            type="button"
+            onClick={() => void togglePreviewPlayback()}
+          >
+            {isPreviewPlaying ? '||' : '>'}
+          </button>
+          <span>{formatDuration(previewCurrentTime * 1000)}</span>
+          <input
+            aria-label="Preview position"
+            className="timeline-scrubber"
+            disabled={!screenVideoUrl || previewDuration <= 0 || Boolean(previewError)}
+            max={Math.max(previewDuration, 0)}
+            min={0}
+            step={0.01}
+            type="range"
+            value={Math.min(previewCurrentTime, previewDuration || 0)}
+            onChange={(event) => seekPreview(Number(event.currentTarget.value))}
+          />
+          <span>{formatDuration(previewDuration * 1000)}</span>
         </div>
         <div className="timeline-track">
           <div
