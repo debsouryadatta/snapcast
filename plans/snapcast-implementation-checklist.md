@@ -1,0 +1,989 @@
+# Snapcast Implementation Checklist
+
+> Day-to-day build tracker for Snapcast. Tick items only after the feature works,
+> has been manually checked, and any related tests/docs have been updated.
+
+Last updated: 2026-04-22
+
+---
+
+## How To Use This Checklist
+
+- Work from top to bottom unless a later item is explicitly unblocked.
+- Keep Phase 0 strict: it answers whether the chosen media approach is viable.
+- Treat every checkbox as a real completion gate, not a reminder.
+- Add notes directly under an item when a decision or tradeoff is made.
+- Move unfinished MVP items into a new follow-up section only with a clear reason.
+
+Status legend:
+
+- `[ ]` Not started
+- `[x]` Done
+- `[~]` In progress, if you choose to use this manually
+- `[!]` Blocked, if you choose to use this manually
+
+---
+
+## Phase 0 - Media Feasibility
+
+Goal: prove the riskiest media pieces before building the full app.
+
+### 0.1 Repository And Spike Setup
+
+- [ ] Create a Phase 0 branch.
+- [ ] Confirm Node, npm/pnpm, Electron, and FFmpeg versions.
+- [ ] Add a small `spikes/` or `experiments/` workspace if needed.
+- [ ] Add a short `phase-0-report.md` file for decisions and measurements.
+- [ ] Define supported macOS versions for the first test pass.
+- [ ] Define test hardware details: Apple Silicon/Intel, display setup, OS version.
+- [ ] Add a sample output folder that is ignored by git.
+
+### 0.2 Capture Pipeline Validation
+
+- [ ] Build a minimal Electron app window.
+- [ ] Implement source listing for displays and windows.
+- [ ] Implement current Electron `getDisplayMedia` capture flow.
+- [ ] Record a full display for 30 seconds at 1080p.
+- [ ] Record a full display for 5 minutes at 1080p.
+- [ ] Record a single window.
+- [ ] Record a selected rectangular area.
+- [ ] Test capture on a Retina display.
+- [ ] Test capture on a non-primary display.
+- [ ] Test capture with multiple monitors attached.
+- [ ] Save raw video into a local project/spike folder.
+- [ ] Confirm raw video opens in QuickTime.
+- [ ] Confirm raw video probes correctly with FFmpeg.
+- [ ] Measure dropped frames or obvious stutter.
+- [ ] Record capture bounds and display scale factor in metadata.
+- [ ] Document whether pure Electron capture is acceptable for MVP.
+
+### 0.3 Microphone Validation
+
+- [ ] Request microphone permission.
+- [ ] Detect missing microphone permission.
+- [ ] Record microphone audio with screen video.
+- [ ] Record microphone as a separate file or separate track.
+- [ ] Mux microphone audio with screen video using FFmpeg.
+- [ ] Test built-in microphone.
+- [ ] Test Bluetooth/AirPods microphone if available.
+- [ ] Check 5-minute audio/video drift.
+- [ ] Document mic drift result in the Phase 0 report.
+
+### 0.4 System Audio Validation
+
+- [ ] Add `NSAudioCaptureUsageDescription` to the test app.
+- [ ] Request/detect system audio capture permission where required.
+- [ ] Attempt all-app system audio capture.
+- [ ] Test behavior when permission is missing.
+- [ ] Test behavior when no system audio is playing.
+- [ ] Save system audio as separate file or separate track if possible.
+- [ ] Mix mic and system audio with FFmpeg.
+- [ ] Check audio/video drift over 5 minutes.
+- [ ] Create a macOS compatibility table.
+- [ ] Decide whether system audio is MVP, P1, or requires native helper.
+
+### 0.5 Cursor And Input Event Validation
+
+- [ ] Add global cursor movement logging.
+- [ ] Add global click logging.
+- [ ] Add scroll logging.
+- [ ] Add keypress logging for future shortcut overlays, if safe.
+- [ ] Use monotonic timestamps relative to recording start.
+- [ ] Confirm event hooks start cleanly.
+- [ ] Confirm event hooks stop cleanly.
+- [ ] Test fast cursor motion.
+- [ ] Test clicks near capture edges.
+- [ ] Test dragging.
+- [ ] Test scroll wheel events.
+- [ ] Test multi-monitor cursor movement.
+- [ ] Store event logs in project/spike metadata.
+- [ ] Document event fidelity result.
+
+### 0.6 Coordinate Mapping Validation
+
+- [ ] Implement `mapGlobalPointToSource`.
+- [ ] Add tests for full-display capture coordinates.
+- [ ] Add tests for window capture coordinates.
+- [ ] Add tests for area capture coordinates.
+- [ ] Add tests for Retina scale factor.
+- [ ] Add tests for secondary monitor origin offsets.
+- [ ] Add tests for negative monitor origins if available.
+- [ ] Add tests for crop-adjusted coordinates.
+- [ ] Confirm top-left clicks map near `(0, 0)`.
+- [ ] Confirm bottom-right clicks map near `(1, 1)`.
+- [ ] Document any OS/window-manager coordinate quirks.
+
+### 0.7 Export Performance Validation
+
+- [ ] Build a minimal Canvas compositor.
+- [ ] Draw background.
+- [ ] Draw captured video frame.
+- [ ] Draw one zoom transform.
+- [ ] Draw one cursor overlay.
+- [ ] Pipe frames directly to FFmpeg if feasible.
+- [ ] Add image-sequence fallback for debugging only.
+- [ ] Export 60-second 1080p30 MP4.
+- [ ] Export 60-second 1080p60 MP4.
+- [ ] Export 60-second 4K30 MP4 if hardware allows.
+- [ ] Export 15-second GIF.
+- [ ] Measure export time.
+- [ ] Measure peak memory usage.
+- [ ] Check that output visually matches preview.
+- [ ] Check that export can be cancelled or safely interrupted.
+- [ ] Decide whether Canvas 2D is enough for MVP.
+
+### 0.8 Project Persistence Validation
+
+- [ ] Draft initial project JSON schema.
+- [ ] Decide project bundle folder structure.
+- [ ] Save raw media paths in project metadata.
+- [ ] Save capture metadata.
+- [ ] Save event logs.
+- [ ] Save render settings.
+- [ ] Close and reopen a spike project.
+- [ ] Add schema version field.
+- [ ] Write one migration placeholder.
+- [ ] Document project persistence decision.
+
+### 0.9 Phase 0 Exit Gate
+
+- [ ] Write Phase 0 findings.
+- [ ] Attach or reference a 60-second exported sample.
+- [ ] Decide pure Electron capture vs native macOS helper.
+- [ ] Decide MVP support for system audio.
+- [ ] Decide MVP export renderer path.
+- [ ] Update the main plan if decisions changed.
+- [ ] Move to Phase 1 only after the above decisions are recorded.
+
+---
+
+## Phase 1 - App Shell And Project Store
+
+Goal: create the real app foundation.
+
+### 1.1 Project Scaffold
+
+- [ ] Initialize Electron + Vite + React + TypeScript.
+- [ ] Configure TypeScript for main, preload, renderer, and shared code.
+- [ ] Configure linting.
+- [ ] Configure formatting.
+- [ ] Configure package scripts for dev, build, test, and package.
+- [ ] Add app metadata with Snapcast product name.
+- [ ] Add basic folder structure from the plan.
+- [ ] Add git ignore rules for build outputs, exports, temp media, and local projects.
+
+### 1.2 Electron Main Process
+
+- [ ] Create main app entry.
+- [ ] Create main editor window.
+- [ ] Set secure BrowserWindow defaults.
+- [ ] Disable unsafe Node access in renderer.
+- [ ] Add window lifecycle handling.
+- [ ] Add app quit handling.
+- [ ] Add development reload behavior.
+- [ ] Add production path resolution helpers.
+- [ ] Add app logging helper.
+
+### 1.3 Preload And IPC
+
+- [ ] Create typed preload API.
+- [ ] Expose project APIs.
+- [ ] Expose recording APIs.
+- [ ] Expose export APIs.
+- [ ] Expose permission APIs.
+- [ ] Validate IPC payloads.
+- [ ] Add error normalization for IPC failures.
+- [ ] Add tests or type checks for IPC contracts.
+
+### 1.4 Renderer Foundation
+
+- [ ] Create React app shell.
+- [ ] Add route/view state for recorder and editor.
+- [ ] Add global app layout.
+- [ ] Add base theme tokens.
+- [ ] Add reusable button component.
+- [ ] Add reusable icon button component.
+- [ ] Add reusable slider component.
+- [ ] Add reusable toggle component.
+- [ ] Add reusable segmented control component.
+- [ ] Add reusable modal/dialog component.
+- [ ] Add toast or inline error component.
+
+### 1.5 Project Store
+
+- [ ] Define `SnapcastProject` TypeScript type.
+- [ ] Define `ProjectMedia` type.
+- [ ] Define `CaptureMetadata` type.
+- [ ] Define `RenderConfig` type.
+- [ ] Define timeline state type.
+- [ ] Define project schema version.
+- [ ] Implement create project.
+- [ ] Implement save project.
+- [ ] Implement open project.
+- [ ] Implement recent projects list.
+- [ ] Implement project bundle path helper.
+- [ ] Implement media path resolution.
+- [ ] Add project schema validation.
+- [ ] Add migration placeholder.
+
+### 1.6 Editor Shell
+
+- [ ] Add top bar.
+- [ ] Add left tool rail.
+- [ ] Add central preview area.
+- [ ] Add right settings panel.
+- [ ] Add bottom timeline area.
+- [ ] Add empty state for no project.
+- [ ] Add loading state for opening project.
+- [ ] Add save status indicator.
+- [ ] Add basic keyboard focus handling.
+- [ ] Confirm layout works at target window size.
+
+### 1.7 Phase 1 Exit Gate
+
+- [ ] App launches in development.
+- [ ] App creates a blank project.
+- [ ] App saves project JSON.
+- [ ] App reopens saved project JSON.
+- [ ] Renderer uses typed IPC only.
+- [ ] No dev-only absolute paths are required.
+- [ ] Phase 1 notes are added to the checklist or plan.
+
+---
+
+## Phase 2 - Recording MVP
+
+Goal: record screen/window/area plus microphone into a project.
+
+### 2.1 Permission UX
+
+- [ ] Add screen recording permission check.
+- [ ] Add microphone permission check.
+- [ ] Add camera permission check placeholder.
+- [ ] Add system audio permission check placeholder.
+- [ ] Add permission recovery screen.
+- [ ] Add button to open System Settings where possible.
+- [ ] Add explanation that restart may be needed after permission changes.
+- [ ] Test missing screen recording permission.
+- [ ] Test missing microphone permission.
+
+### 2.2 Recording Picker
+
+- [ ] Build display/window/area tabs.
+- [ ] List available displays.
+- [ ] List available windows.
+- [ ] Show source thumbnails.
+- [ ] Add selected source state.
+- [ ] Add area selection overlay.
+- [ ] Add microphone on/off toggle.
+- [ ] Add basic recording settings.
+- [ ] Add start recording button.
+- [ ] Add source unavailable state.
+
+### 2.3 Recording Control
+
+- [ ] Add countdown.
+- [ ] Add floating recording control.
+- [ ] Show recording duration.
+- [ ] Add stop button.
+- [ ] Add cancel recording button.
+- [ ] Add keyboard shortcut placeholder.
+- [ ] Handle recording errors.
+- [ ] Clean up streams after stop/cancel.
+
+### 2.4 Media Capture
+
+- [ ] Start screen/window/area recording.
+- [ ] Start microphone recording when enabled.
+- [ ] Start event logging at same logical start time.
+- [ ] Save raw screen video.
+- [ ] Save mic audio or muxed audio.
+- [ ] Save capture metadata.
+- [ ] Save event logs.
+- [ ] Probe media duration with FFmpeg.
+- [ ] Generate proxy media if needed for preview.
+- [ ] Open project in editor after stop.
+
+### 2.5 Recording Edge Cases
+
+- [ ] Handle user denying source picker.
+- [ ] Handle selected window closing.
+- [ ] Handle display disconnecting.
+- [ ] Handle mic device disappearing.
+- [ ] Handle zero-byte recordings.
+- [ ] Handle very short recordings.
+- [ ] Handle long recordings.
+- [ ] Handle app quit during recording.
+
+### 2.6 Phase 2 Exit Gate
+
+- [ ] Record full display successfully.
+- [ ] Record window successfully.
+- [ ] Record area successfully.
+- [ ] Record with microphone successfully.
+- [ ] Save all media into project bundle.
+- [ ] Reopen recorded project.
+- [ ] Verify 5-minute sync target.
+- [ ] Update known risks based on results.
+
+---
+
+## Phase 3 - Timeline And Preview
+
+Goal: make recorded projects playable and editable at a basic level.
+
+### 3.1 Media Preview
+
+- [ ] Load recorded video in editor.
+- [ ] Show loading state while media initializes.
+- [ ] Display correct aspect ratio.
+- [ ] Play video.
+- [ ] Pause video.
+- [ ] Seek video.
+- [ ] Show current time.
+- [ ] Show duration.
+- [ ] Handle missing media file.
+- [ ] Handle unsupported media file.
+
+### 3.2 Timeline Base
+
+- [ ] Render timeline container.
+- [ ] Render time ruler.
+- [ ] Render playhead.
+- [ ] Drag playhead to scrub.
+- [ ] Click timeline to seek.
+- [ ] Zoom timeline scale if needed.
+- [ ] Show selected range.
+- [ ] Keep timeline synced with video playback.
+
+### 3.3 Waveform
+
+- [ ] Extract audio waveform data.
+- [ ] Render waveform.
+- [ ] Cache waveform data.
+- [ ] Show waveform loading state.
+- [ ] Handle silent audio.
+- [ ] Handle mic-less recording.
+
+### 3.4 Trim And Cut
+
+- [ ] Add start trim handle.
+- [ ] Add end trim handle.
+- [ ] Preview trimmed range.
+- [ ] Add split/cut action.
+- [ ] Delete selected section.
+- [ ] Store edits non-destructively.
+- [ ] Update playback around cuts.
+- [ ] Update export range from edits.
+
+### 3.5 Undo And Redo Foundation
+
+- [ ] Add edit history store.
+- [ ] Add undo command.
+- [ ] Add redo command.
+- [ ] Add keyboard shortcuts for undo/redo.
+- [ ] Track timeline edits.
+- [ ] Track render setting edits.
+- [ ] Avoid storing large media objects in history.
+
+### 3.6 Phase 3 Exit Gate
+
+- [ ] User can play, pause, and scrub.
+- [ ] User can trim start and end.
+- [ ] User can cut/delete a section if included in MVP.
+- [ ] Timeline stays synced during playback.
+- [ ] Project reload preserves timeline edits.
+
+---
+
+## Phase 4 - Shared Render Graph
+
+Goal: render polished visuals in preview using the same math export will use.
+
+### 4.1 Canvas And Output Setup
+
+- [ ] Define output canvas config.
+- [ ] Add aspect ratio presets: 16:9, 9:16, 1:1.
+- [ ] Add resolution presets.
+- [ ] Add device-pixel-ratio handling.
+- [ ] Add fit/fill calculation helpers.
+- [ ] Add preview scaling separate from export resolution.
+
+### 4.2 Background Renderer
+
+- [ ] Add solid color background.
+- [ ] Add gradient background.
+- [ ] Add image background.
+- [ ] Add bundled wallpaper background.
+- [ ] Add background blur if feasible.
+- [ ] Add random background picker if assets exist.
+- [ ] Persist background settings.
+
+### 4.3 Screen Layer Renderer
+
+- [ ] Draw source video into screen layer.
+- [ ] Add padding.
+- [ ] Add rounded corners.
+- [ ] Add crop support foundation.
+- [ ] Add shadow.
+- [ ] Add inset/border.
+- [ ] Prevent black edges during transforms.
+- [ ] Clamp screen layer inside canvas.
+- [ ] Persist screen layer settings.
+
+### 4.4 Render Architecture
+
+- [ ] Define render frame input type.
+- [ ] Define render frame output path.
+- [ ] Share transform helpers between preview and export.
+- [ ] Add deterministic easing helpers.
+- [ ] Add render invalidation strategy.
+- [ ] Add basic render performance logging.
+- [ ] Add snapshot test fixture.
+
+### 4.5 Canvas Settings Panel
+
+- [ ] Build aspect ratio segmented control.
+- [ ] Build background picker.
+- [ ] Build padding slider.
+- [ ] Build rounded corner slider.
+- [ ] Build shadow controls.
+- [ ] Build inset controls.
+- [ ] Add reset buttons.
+- [ ] Add preset-ready state shape.
+
+### 4.6 Phase 4 Exit Gate
+
+- [ ] Preview renders a polished framed recording.
+- [ ] Aspect ratio changes work.
+- [ ] Padding/corners/shadow/inset work.
+- [ ] Render settings persist after project reopen.
+- [ ] Snapshot or visual fixture exists.
+
+---
+
+## Phase 5 - Auto Zoom
+
+Goal: generate and edit smooth zooms from click events.
+
+### 5.1 Zoom Data Model
+
+- [ ] Define `ZoomSegment` type.
+- [ ] Add zoom defaults to render config.
+- [ ] Store generated zooms separately from manual zooms.
+- [ ] Add disabled state for zoom segments.
+- [ ] Persist zoom segments.
+- [ ] Add schema migration if needed.
+
+### 5.2 Zoom Generation
+
+- [ ] Read click events from event log.
+- [ ] Map global click points into source coordinates.
+- [ ] Ignore clicks outside capture bounds.
+- [ ] Merge clicks that are too close together.
+- [ ] Avoid jittery zooms for nearby clicks.
+- [ ] Generate start/focus/end times.
+- [ ] Clamp zoom start to `0`.
+- [ ] Clamp zoom end to project duration.
+- [ ] Choose default scale.
+- [ ] Choose default easing.
+- [ ] Regenerate zooms on command without deleting manual zooms.
+
+### 5.3 Zoom Rendering
+
+- [ ] Compute zoom transform at current time.
+- [ ] Interpolate scale.
+- [ ] Interpolate pan.
+- [ ] Clamp pan to avoid black edges.
+- [ ] Apply transform in preview render graph.
+- [ ] Verify zoom target centers correctly.
+- [ ] Verify zoom works for vertical output.
+- [ ] Verify zoom works after trim/cut.
+
+### 5.4 Zoom Timeline UI
+
+- [ ] Render zoom markers.
+- [ ] Select zoom marker.
+- [ ] Drag zoom marker timing.
+- [ ] Disable zoom marker.
+- [ ] Delete zoom marker.
+- [ ] Add manual zoom at playhead.
+- [ ] Show auto vs manual distinction.
+- [ ] Add zoom strength control.
+- [ ] Add bulk regenerate action.
+
+### 5.5 Phase 5 Exit Gate
+
+- [ ] Auto zooms are generated from real clicks.
+- [ ] User can edit generated zooms.
+- [ ] Manual zooms work.
+- [ ] Zooms persist after project reopen.
+- [ ] Zooms look smooth in preview.
+- [ ] No black edges appear during zoom.
+
+---
+
+## Phase 6 - Cursor Polish
+
+Goal: draw a smooth, readable cursor overlay.
+
+### 6.1 Cursor Data Processing
+
+- [ ] Load cursor samples from event log.
+- [ ] Map cursor points into source coordinates.
+- [ ] Interpolate cursor position by time.
+- [ ] Smooth cursor movement.
+- [ ] Handle missing cursor samples.
+- [ ] Handle cursor outside capture area.
+- [ ] Handle timeline cuts/trims.
+
+### 6.2 Cursor Rendering
+
+- [ ] Add high-resolution default cursor asset.
+- [ ] Draw cursor in render graph.
+- [ ] Scale cursor relative to output resolution.
+- [ ] Keep cursor sharp at 1080p.
+- [ ] Keep cursor sharp at 4K if supported.
+- [ ] Add optional click pulse if cheap.
+- [ ] Ensure cursor is drawn after screen layer.
+
+### 6.3 Cursor Controls
+
+- [ ] Add cursor size slider.
+- [ ] Add smoothing amount setting.
+- [ ] Add hide cursor toggle.
+- [ ] Add idle-hide toggle.
+- [ ] Add idle timeout setting.
+- [ ] Add loop cursor position toggle.
+- [ ] Persist cursor settings.
+
+### 6.4 Cursor Edge Cases
+
+- [ ] Test fast movement.
+- [ ] Test idle sections.
+- [ ] Test clicks near edge.
+- [ ] Test cursor leaving selected area.
+- [ ] Test vertical output.
+- [ ] Test zoomed sections.
+- [ ] Check for duplicate captured OS cursor.
+- [ ] Document duplicate cursor fallback if needed.
+
+### 6.5 Phase 6 Exit Gate
+
+- [ ] Cursor overlay is smooth.
+- [ ] Cursor is readable.
+- [ ] Cursor settings persist.
+- [ ] Cursor aligns with clicks and zooms.
+- [ ] Cursor does not visibly jitter.
+
+---
+
+## Phase 7 - Export MVP
+
+Goal: export local MP4 and GIF files that match preview.
+
+### 7.1 Export Pipeline
+
+- [ ] Define export job type.
+- [ ] Add export IPC API.
+- [ ] Run export outside renderer.
+- [ ] Feed render graph with timeline edits.
+- [ ] Pipe frames to FFmpeg.
+- [ ] Add FFmpeg path resolution.
+- [ ] Add audio mixing step.
+- [ ] Add output file path selection.
+- [ ] Add temp file cleanup.
+
+### 7.2 MP4 Export
+
+- [ ] Add H.264 export.
+- [ ] Add 1080p30 preset.
+- [ ] Add 1080p60 preset.
+- [ ] Add vertical 1080x1920 preset.
+- [ ] Add square 1080x1080 preset.
+- [ ] Add bitrate/quality setting.
+- [ ] Add file naming with timestamp.
+- [ ] Verify exported MP4 opens in QuickTime.
+- [ ] Verify exported MP4 uploads/plays in browser.
+
+### 7.3 GIF Export
+
+- [ ] Add GIF export preset.
+- [ ] Add short-duration warning.
+- [ ] Add GIF palette generation.
+- [ ] Add GIF FPS setting.
+- [ ] Add GIF size estimate if feasible.
+- [ ] Verify exported GIF loops.
+- [ ] Verify exported GIF quality is acceptable.
+
+### 7.4 Export UI
+
+- [ ] Build export dialog.
+- [ ] Add format selector.
+- [ ] Add preset selector.
+- [ ] Add resolution selector.
+- [ ] Add FPS selector.
+- [ ] Add quality control.
+- [ ] Add progress bar.
+- [ ] Show current export stage.
+- [ ] Add cancel button.
+- [ ] Add success state.
+- [ ] Add failure state.
+- [ ] Add reveal in Finder button.
+
+### 7.5 Export Reliability
+
+- [ ] Handle export cancellation.
+- [ ] Handle FFmpeg failure.
+- [ ] Handle missing media.
+- [ ] Handle invalid output path.
+- [ ] Handle disk full or write failure if detectable.
+- [ ] Keep project intact after failed export.
+- [ ] Clean temp files after success.
+- [ ] Clean temp files after failure.
+- [ ] Log export diagnostics.
+
+### 7.6 Phase 7 Exit Gate
+
+- [ ] MP4 export matches preview.
+- [ ] GIF export is usable.
+- [ ] Export progress is accurate enough.
+- [ ] Export can be cancelled.
+- [ ] Export failures are understandable.
+- [ ] Project remains usable after export.
+
+---
+
+## Phase 8 - Style Presets And MVP Polish
+
+Goal: turn the working app into an MVP candidate.
+
+### 8.1 Presets
+
+- [ ] Define preset schema.
+- [ ] Save local preset.
+- [ ] Apply local preset.
+- [ ] Delete local preset.
+- [ ] Rename local preset.
+- [ ] Add built-in Clean Light preset.
+- [ ] Add built-in Product Dark preset.
+- [ ] Add built-in Social Pop preset.
+- [ ] Add built-in Minimal Docs preset.
+- [ ] Persist presets outside project files.
+
+### 8.2 Keyboard Shortcuts
+
+- [ ] Add play/pause shortcut.
+- [ ] Add seek backward shortcut.
+- [ ] Add seek forward shortcut.
+- [ ] Add undo shortcut.
+- [ ] Add redo shortcut.
+- [ ] Add export shortcut.
+- [ ] Add shortcut help modal.
+- [ ] Avoid shortcuts while typing in inputs.
+
+### 8.3 Onboarding And Empty States
+
+- [ ] Add first-launch permission/onboarding screen.
+- [ ] Add no-project empty state.
+- [ ] Add no-recording empty state.
+- [ ] Add recording failed recovery state.
+- [ ] Add export failed recovery state.
+- [ ] Add missing media recovery state.
+- [ ] Keep onboarding concise.
+
+### 8.4 Visual Polish
+
+- [ ] Add Snapcast app icon.
+- [ ] Add window title.
+- [ ] Add polished loading states.
+- [ ] Add polished disabled states.
+- [ ] Add hover/focus states.
+- [ ] Add tooltips for icon-only controls.
+- [ ] Check text does not overflow.
+- [ ] Check layout at minimum window size.
+- [ ] Check dark theme contrast.
+
+### 8.5 Packaging
+
+- [ ] Add electron-builder config.
+- [ ] Add macOS entitlements.
+- [ ] Add Info.plist permission strings.
+- [ ] Package local macOS build.
+- [ ] Open packaged app.
+- [ ] Record from packaged app.
+- [ ] Export from packaged app.
+- [ ] Verify no dev-only paths are required.
+- [ ] Decide signing/notarization approach.
+
+### 8.6 MVP QA
+
+- [ ] Run unit tests.
+- [ ] Run integration tests.
+- [ ] Run visual fixtures.
+- [ ] Complete manual QA matrix.
+- [ ] Record 10-minute test clip.
+- [ ] Export 10-minute test clip.
+- [ ] Test project reopen after app restart.
+- [ ] Test app restart after permission changes.
+- [ ] Fix all P0/P1 bugs.
+- [ ] Create MVP release notes.
+
+### 8.7 Phase 8 Exit Gate
+
+- [ ] MVP acceptance criteria from the plan are all checked.
+- [ ] Packaged app can record and export.
+- [ ] Known limitations are documented.
+- [ ] Product is ready for private testing.
+
+---
+
+## Phase 9 - P1 Feature Expansion
+
+Goal: close the most important Screen Studio parity gaps after MVP.
+
+### 9.1 System Audio All Apps
+
+- [ ] Implement final chosen system audio approach.
+- [ ] Add system audio toggle in recorder.
+- [ ] Save system audio separately when possible.
+- [ ] Add editor mute/unmute for system audio.
+- [ ] Add system audio volume control.
+- [ ] Add permission recovery UI.
+- [ ] Add system audio compatibility docs.
+- [ ] Test audio drift with mic plus system audio.
+
+### 9.2 Camera Overlay Editing
+
+- [ ] Add camera permission flow.
+- [ ] Add camera device picker.
+- [ ] Record camera stream.
+- [ ] Sync camera stream with screen recording.
+- [ ] Draw camera overlay in render graph.
+- [ ] Add camera size control.
+- [ ] Add camera position control.
+- [ ] Add camera roundness control.
+- [ ] Add mirror toggle.
+- [ ] Add hide camera toggle.
+- [ ] Export camera overlay.
+
+### 9.3 Captions And Transcripts
+
+- [ ] Pick local transcription engine.
+- [ ] Extract narration audio.
+- [ ] Generate transcript.
+- [ ] Generate caption timings.
+- [ ] Add editable caption list.
+- [ ] Add caption style controls.
+- [ ] Burn captions into export.
+- [ ] Export SRT.
+- [ ] Export VTT.
+- [ ] Handle no-speech recordings.
+
+### 9.4 Keyboard Shortcut Overlays
+
+- [ ] Record keypress events safely.
+- [ ] Add shortcut overlay renderer.
+- [ ] Add overlay style controls.
+- [ ] Add overlay duration controls.
+- [ ] Hide sensitive key sequences when needed.
+- [ ] Export overlays.
+
+### 9.5 Masking And Privacy
+
+- [ ] Add rectangular mask tool.
+- [ ] Add blur mask.
+- [ ] Add solid mask.
+- [ ] Add timeline duration for masks.
+- [ ] Add drag/resize handles.
+- [ ] Persist masks.
+- [ ] Export masks.
+
+### 9.6 Other P1 Features
+
+- [ ] Add copy exported video to clipboard.
+- [ ] Add pause/resume recording.
+- [ ] Add hide desktop icons toggle if feasible.
+- [ ] Add import existing video.
+- [ ] Add export raw recording files.
+- [ ] Add preset import/export.
+
+### 9.7 P1 Exit Gate
+
+- [ ] System audio works on supported macOS versions.
+- [ ] Camera overlay edits export correctly.
+- [ ] Captions can be generated, edited, and exported.
+- [ ] Privacy masking works.
+- [ ] Imported videos can use Snapcast styling.
+- [ ] Updated parity release notes are written.
+
+---
+
+## Phase 10 - P2 Platform And Collaboration
+
+Goal: grow beyond the local-only MVP after core quality is proven.
+
+### 10.1 Shareable Links And Backend
+
+- [ ] Define sharing requirements.
+- [ ] Pick storage provider.
+- [ ] Define upload API.
+- [ ] Define video access model.
+- [ ] Implement authenticated upload if needed.
+- [ ] Implement unauthenticated share links if allowed.
+- [ ] Add delete/unshare support.
+- [ ] Add upload progress.
+- [ ] Add upload failure recovery.
+- [ ] Add privacy/security review.
+
+### 10.2 Comments On Shared Videos
+
+- [ ] Define comment data model.
+- [ ] Add timestamped comments.
+- [ ] Add resolve/delete flow.
+- [ ] Add basic notification strategy.
+- [ ] Add abuse/spam controls if public.
+
+### 10.3 Multi-Clip Projects
+
+- [ ] Extend timeline for multiple clips.
+- [ ] Add clip import.
+- [ ] Add clip ordering.
+- [ ] Add clip transitions if needed.
+- [ ] Add per-clip render config.
+- [ ] Update export pipeline for multi-clip projects.
+- [ ] Update project schema migration.
+
+### 10.4 Device And Advanced Recording
+
+- [ ] Research iPhone/iPad capture options.
+- [ ] Prototype device recording.
+- [ ] Decide device recording scope.
+- [ ] Research Windows capture feasibility.
+- [ ] Prototype Windows display recording.
+- [ ] Prototype Windows audio recording.
+- [ ] Decide cross-platform roadmap.
+
+### 10.5 Advanced Creative Tools
+
+- [ ] Add dynamic camera layout timeline.
+- [ ] Add annotations.
+- [ ] Add text slides.
+- [ ] Add enter/exit animations.
+- [ ] Add screenshot-to-video workflow.
+- [ ] Add AI voiceover feasibility test.
+- [ ] Add advanced voice enhancement feasibility test.
+
+### 10.6 P2 Exit Gate
+
+- [ ] Backend/sharing scope is production-safe.
+- [ ] Multi-clip project format is stable.
+- [ ] Platform expansion decisions are documented.
+- [ ] Advanced tools do not degrade core workflow.
+
+---
+
+## Cross-Cutting Checklists
+
+### Testing
+
+- [ ] Add unit test runner.
+- [ ] Add coordinate mapping tests.
+- [ ] Add zoom generation tests.
+- [ ] Add cursor interpolation tests.
+- [ ] Add trim/cut math tests.
+- [ ] Add project schema tests.
+- [ ] Add preset serialization tests.
+- [ ] Add integration test fixture project.
+- [ ] Add MP4 export integration test.
+- [ ] Add GIF export integration test.
+- [ ] Add project reopen integration test.
+- [ ] Add visual regression fixture frames.
+- [ ] Add manual QA checklist for each release.
+
+### Performance
+
+- [ ] Track preview FPS.
+- [ ] Track export time.
+- [ ] Track export memory use.
+- [ ] Track project open time.
+- [ ] Track waveform generation time.
+- [ ] Add performance logs behind debug flag.
+- [ ] Add large-recording test fixture.
+- [ ] Add export cancellation stress test.
+
+### Accessibility And UX
+
+- [ ] Add keyboard navigation for main controls.
+- [ ] Add visible focus states.
+- [ ] Add labels for icon buttons.
+- [ ] Add tooltips for unfamiliar icons.
+- [ ] Check contrast.
+- [ ] Check reduced motion handling where relevant.
+- [ ] Ensure dialogs trap focus.
+- [ ] Ensure error messages are actionable.
+
+### Security And Privacy
+
+- [ ] Keep context isolation enabled.
+- [ ] Avoid exposing raw Node APIs to renderer.
+- [ ] Validate all IPC payloads.
+- [ ] Sanitize file paths from renderer.
+- [ ] Keep project files local by default.
+- [ ] Ask before uploading anything in future sharing features.
+- [ ] Document local media storage behavior.
+- [ ] Add crash/error logs that do not leak sensitive recordings.
+
+### Documentation
+
+- [ ] Keep main plan updated.
+- [ ] Keep this checklist updated.
+- [ ] Add architecture notes after Phase 0.
+- [ ] Add permissions troubleshooting docs.
+- [ ] Add export troubleshooting docs.
+- [ ] Add known limitations section.
+- [ ] Add private tester guide.
+- [ ] Add release notes template.
+
+### Brand And Launch
+
+- [ ] Complete Snapcast naming review.
+- [ ] Check domain availability.
+- [ ] Check app store naming conflicts.
+- [ ] Check extension store naming conflicts.
+- [ ] Run basic trademark search.
+- [ ] Decide final public product name.
+- [ ] Create final app icon.
+- [ ] Create simple product page later if needed.
+
+---
+
+## MVP Final Acceptance Checklist
+
+- [ ] Display recording works.
+- [ ] Window recording works.
+- [ ] Area recording works.
+- [ ] Microphone recording works.
+- [ ] Permission recovery is clear.
+- [ ] 5-minute recording remains in sync.
+- [ ] Cursor events map correctly.
+- [ ] Click events map correctly.
+- [ ] Auto zoom is smooth.
+- [ ] Auto zoom avoids black edges.
+- [ ] Cursor overlay is smooth.
+- [ ] Cursor overlay is readable.
+- [ ] Background rendering works.
+- [ ] Padding rendering works.
+- [ ] Rounded corners work.
+- [ ] Shadow/inset works.
+- [ ] Aspect ratio presets work.
+- [ ] Trim works.
+- [ ] Project save works.
+- [ ] Project reopen works.
+- [ ] MP4 export works.
+- [ ] GIF export works.
+- [ ] Export matches preview.
+- [ ] Export can be cancelled.
+- [ ] Packaged macOS app works.
+- [ ] Known limitations are documented.
+- [ ] Private tester build is ready.
