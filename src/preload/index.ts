@@ -1,5 +1,11 @@
 import { contextBridge, ipcRenderer } from 'electron'
 import type {
+  ProjectCreateRequest,
+  ProjectOpenResult,
+  ProjectSaveRequest,
+  RecentProject
+} from '../shared/projectSchema'
+import type {
   CaptureSource,
   InputEventLog,
   Phase0RecordingPayload,
@@ -20,6 +26,13 @@ const api = {
   stopInputLog: (): Promise<InputEventLog> => ipcRenderer.invoke('input:stop-log'),
   savePhase0Recording: (payload: Phase0RecordingPayload): Promise<Phase0SaveResult> =>
     ipcRenderer.invoke('phase0:save-recording', payload),
+  createProject: (request: ProjectCreateRequest = {}): Promise<ProjectOpenResult> =>
+    ipcRenderer.invoke('project:create', request),
+  openProject: (projectPath: string): Promise<ProjectOpenResult> =>
+    ipcRenderer.invoke('project:open', projectPath),
+  saveProject: (request: ProjectSaveRequest): Promise<ProjectOpenResult> =>
+    ipcRenderer.invoke('project:save', request),
+  listRecentProjects: (): Promise<RecentProject[]> => ipcRenderer.invoke('project:list-recents'),
   revealPath: (filePath: string): Promise<void> => ipcRenderer.invoke('file:reveal', filePath)
 }
 

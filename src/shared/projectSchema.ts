@@ -8,10 +8,35 @@ export interface SnapcastProject {
   name: string
   createdAt: string
   updatedAt: string
-  media: ProjectMedia
+  media: ProjectMedia | null
   timeline: TimelineState
   render: RenderConfig
   exportDefaults: ExportSettings
+}
+
+export interface ProjectCreateRequest {
+  name?: string
+}
+
+export interface ProjectSaveRequest {
+  projectPath: string
+  project: SnapcastProject
+}
+
+export interface ProjectOpenResult {
+  projectPath: string
+  folderPath: string
+  project: SnapcastProject
+}
+
+export interface RecentProject {
+  id: string
+  name: string
+  projectPath: string
+  folderPath: string
+  updatedAt: string
+  lastOpenedAt: string
+  missing: boolean
 }
 
 export interface ProjectMedia {

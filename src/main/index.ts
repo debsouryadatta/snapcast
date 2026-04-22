@@ -12,6 +12,8 @@ import path from 'node:path'
 import { performance } from 'node:perf_hooks'
 import { fileURLToPath } from 'node:url'
 import { savePhase0ProjectBundle } from './projects/projectBundle'
+import { createBlankProject, listRecentProjects, openProject, saveProject } from './projects/projectStore'
+import type { ProjectCreateRequest, ProjectSaveRequest } from '../shared/projectSchema'
 import type {
   CaptureSource,
   ClickSample,
@@ -310,6 +312,20 @@ function setupIpc(): void {
   ipcMain.handle('phase0:save-recording', async (_event, payload: Phase0RecordingPayload) =>
     savePhase0ProjectBundle(app.getPath('userData'), payload)
   )
+
+  ipcMain.handle('project:create', (_event, request: ProjectCreateRequest = {}) =>
+    createBlankProject(app.getPath('userData'), request)
+  )
+
+  ipcMain.handle('project:open', (_event, projectPath: string) =>
+    openProject(app.getPath('userData'), projectPath)
+  )
+
+  ipcMain.handle('project:save', (_event, request: ProjectSaveRequest) =>
+    saveProject(app.getPath('userData'), request.projectPath, request.project)
+  )
+
+  ipcMain.handle('project:list-recents', () => listRecentProjects(app.getPath('userData')))
 
   ipcMain.handle('file:reveal', (_event, filePath: string) => {
     shell.showItemInFolder(filePath)

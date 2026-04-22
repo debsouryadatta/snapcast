@@ -3,6 +3,7 @@ import os from 'node:os'
 import path from 'node:path'
 import { describe, expect, it } from 'vitest'
 import { savePhase0ProjectBundle } from './projectBundle'
+import { listRecentProjects } from './projectStore'
 import { readSnapcastProject, resolveProjectAsset } from './readProject'
 import type { Phase0RecordingPayload } from '../../shared/types'
 
@@ -68,17 +69,21 @@ describe('savePhase0ProjectBundle', () => {
     expect(await fs.readFile(result.screenPath, 'utf8')).toBe('screen')
     expect(await fs.readFile(result.micPath!, 'utf8')).toBe('mic')
     expect(project.schemaVersion).toBe(1)
-    expect(project.media.screenVideoPath).toBe('media/screen.webm')
-    expect(project.media.micAudioPath).toBe('media/mic.webm')
-    expect(project.media.duration).toBe(3)
-    expect(project.media.capture.bounds).toEqual({ x: 0, y: 0, width: 1512, height: 982 })
-    expect(project.media.capture.scaleFactor).toBe(2)
-    expect(project.media.trackSummary).toEqual({ screenVideo: 1, systemAudio: 0, micAudio: 1 })
-    expect(project.media.inputEventSummary.clicks).toBe(1)
+    expect(project.media?.screenVideoPath).toBe('media/screen.webm')
+    expect(project.media?.micAudioPath).toBe('media/mic.webm')
+    expect(project.media?.duration).toBe(3)
+    expect(project.media?.capture.bounds).toEqual({ x: 0, y: 0, width: 1512, height: 982 })
+    expect(project.media?.capture.scaleFactor).toBe(2)
+    expect(project.media?.trackSummary).toEqual({ screenVideo: 1, systemAudio: 0, micAudio: 1 })
+    expect(project.media?.inputEventSummary.clicks).toBe(1)
     expect(inputEvents.cursor).toHaveLength(1)
 
     const reopened = await readSnapcastProject(result.projectPath)
     expect(reopened.id).toBe(project.id)
-    expect(resolveProjectAsset(result.projectPath, reopened.media.screenVideoPath)).toBe(result.screenPath)
+    expect(resolveProjectAsset(result.projectPath, reopened.media!.screenVideoPath)).toBe(result.screenPath)
+
+    const recents = await listRecentProjects(tmpDir)
+    expect(recents[0].projectPath).toBe(result.projectPath)
+    expect(recents[0].missing).toBe(false)
   })
 })

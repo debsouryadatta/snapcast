@@ -192,7 +192,7 @@ Goal: create the real app foundation.
 ### 1.3 Preload And IPC
 
 - [x] Create typed preload API.
-- [ ] Expose project APIs.
+- [x] Expose project APIs.
 - [ ] Expose recording APIs.
 - [ ] Expose export APIs.
 - [x] Expose permission APIs.
@@ -222,13 +222,13 @@ Goal: create the real app foundation.
 - [x] Define `RenderConfig` type.
 - [x] Define timeline state type.
 - [x] Define project schema version.
-- [ ] Implement create project.
+- [x] Implement create project.
 - [x] Implement save project.
 - [x] Implement open project.
-- [ ] Implement recent projects list.
+- [x] Implement recent projects list.
 - [x] Implement project bundle path helper.
 - [x] Implement media path resolution.
-- [ ] Add project schema validation.
+- [x] Add project schema validation.
 - [x] Add migration placeholder.
 
 ### 1.6 Editor Shell

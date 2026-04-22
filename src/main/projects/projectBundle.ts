@@ -8,6 +8,7 @@ import {
   type SnapcastProject
 } from '../../shared/projectSchema'
 import type { Phase0RecordingPayload, Phase0SaveResult } from '../../shared/types'
+import { rememberRecentProject } from './projectStore'
 
 export async function savePhase0ProjectBundle(
   baseDir: string,
@@ -71,6 +72,7 @@ export async function savePhase0ProjectBundle(
   }
 
   await fs.writeFile(projectPath, JSON.stringify(project, null, 2))
+  await rememberRecentProject(baseDir, projectPath, project)
 
   return {
     folderPath,

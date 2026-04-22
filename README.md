@@ -13,9 +13,11 @@ Implemented so far:
 - Phase 0 media lab UI.
 - Display/window source listing with thumbnails.
 - Recording experiment flow for screen, optional microphone, and optional system
-  audio attempt.
+  audio.
 - Local saving of Phase 0 recording samples and input-event metadata.
 - Snapcast project bundle creation with `project.json`, media, and metadata.
+- Project create/open/save APIs, runtime project validation, and recent-project
+  tracking.
 - Runtime environment report template.
 - Coordinate mapping utility with tests for Retina, window, area, multi-monitor,
   and crop cases.
@@ -35,7 +37,8 @@ npm run phase0:export-spike
 
 - Phase 0 sample recordings are saved under the app's user-data directory.
 - The app is being developed directly on `main` per project preference.
-- Do not treat system audio as validated until the Phase 0 checklist says so.
+- System audio is validated on the tested modern macOS/Electron path; older
+  macOS compatibility and 5-minute drift remain open gates.
 - Do not force `npm audit fix` yet; Electron dependency trees often need careful
   upgrades rather than broad automatic changes.
 - Synthetic export spike outputs are written to `exports/phase0-spike/`.
