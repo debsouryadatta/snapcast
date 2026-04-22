@@ -101,16 +101,16 @@ Goal: prove the riskiest media pieces before building the full app.
 
 ### 0.6 Coordinate Mapping Validation
 
-- [ ] Implement `mapGlobalPointToSource`.
-- [ ] Add tests for full-display capture coordinates.
-- [ ] Add tests for window capture coordinates.
-- [ ] Add tests for area capture coordinates.
-- [ ] Add tests for Retina scale factor.
-- [ ] Add tests for secondary monitor origin offsets.
-- [ ] Add tests for negative monitor origins if available.
-- [ ] Add tests for crop-adjusted coordinates.
-- [ ] Confirm top-left clicks map near `(0, 0)`.
-- [ ] Confirm bottom-right clicks map near `(1, 1)`.
+- [x] Implement `mapGlobalPointToSource`.
+- [x] Add tests for full-display capture coordinates.
+- [x] Add tests for window capture coordinates.
+- [x] Add tests for area capture coordinates.
+- [x] Add tests for Retina scale factor.
+- [x] Add tests for secondary monitor origin offsets.
+- [x] Add tests for negative monitor origins if available.
+- [x] Add tests for crop-adjusted coordinates.
+- [x] Confirm top-left clicks map near `(0, 0)`.
+- [x] Confirm bottom-right clicks map near `(1, 1)`.
 - [ ] Document any OS/window-manager coordinate quirks.
 
 ### 0.7 Export Performance Validation

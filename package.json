@@ -9,6 +9,7 @@
     "dev": "electron-vite dev",
     "build": "tsc --noEmit && electron-vite build",
     "typecheck": "tsc --noEmit",
+    "test": "vitest run",
     "preview": "electron-vite preview",
     "package": "electron-builder --dir",
     "dist": "electron-builder"
@@ -29,7 +30,8 @@
     "electron-builder": "^25.1.8",
     "electron-vite": "^3.0.0",
     "typescript": "^5.7.2",
-    "vite": "^6.0.7"
+    "vite": "^6.0.7",
+    "vitest": "^4.1.5"
   },
   "build": {
     "appId": "studio.snapcast.app",

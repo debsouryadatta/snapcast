@@ -93,3 +93,28 @@ export interface RuntimeVersions {
   node: string
   v8: string
 }
+
+export interface Rect {
+  x: number
+  y: number
+  width: number
+  height: number
+}
+
+export interface CaptureMetadata {
+  sourceType: 'display' | 'window' | 'area'
+  sourceId: string
+  sourceName: string
+  bounds: Rect
+  scaleFactor: number
+  fps: number
+  startedAtMonotonicMs: number
+  crop?: Rect
+}
+
+export interface SourcePoint {
+  x: number
+  y: number
+  normalizedX: number
+  normalizedY: number
+}
