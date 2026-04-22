@@ -1,9 +1,10 @@
 # Snapcast
 
 Snapcast is a macOS-first screen recording and polishing app inspired by the
-Screen Studio workflow. The current implementation is in **Phase 0: Media
-Feasibility**, where the goal is to validate capture, input-event logging,
-coordinate mapping, and export performance before building the full editor.
+Screen Studio workflow. The current implementation spans **Phase 0: Media
+Feasibility** and the first **Phase 3: Timeline And Preview** foundations:
+capture validation is working, and recorded projects can now be opened,
+previewed, scrubbed, waveform-rendered, and trimmed non-destructively.
 
 ## Current Status
 
@@ -29,6 +30,8 @@ Implemented so far:
   system-audio, and Accessibility checks, plus normalized IPC errors.
 - Editor media preview for saved recordings with file-backed video loading,
   aspect-ratio detection, play/pause, seek, loading, and media error states.
+- Timeline ruler, playhead, cached audio waveform rendering, click-to-seek, and
+  non-destructive start/end trim handles that save back into `project.json`.
 - Runtime environment report template.
 - Coordinate mapping utility with tests for Retina, window, area, multi-monitor,
   and crop cases.
