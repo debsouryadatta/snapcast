@@ -705,6 +705,25 @@ P1 panels:
 - Keyboard overlays.
 - Presets management.
 
+Screenshot parity target, added from the April 22, 2026 Screen Studio reference
+captures:
+
+- The editor should open directly into a dark Screen Studio-like workspace, not
+  a generic app dashboard.
+- Top chrome should carry the document title, presets, preview/speed controls,
+  and the purple Export action.
+- The preview should sit center-left with compact Auto, Crop, and Mask controls
+  above it, a wallpaper-backed canvas, rounded screen layer, and camera overlay.
+- The category rail should sit between preview and inspector with icon-only
+  buttons for background, cursor, camera, captions, audio, keyboard overlays,
+  and motion/zoom path controls.
+- The right inspector should use the exact panel flow seen in the screenshots:
+  Background, Cursor, Camera, and Audio controls with pill tabs, thumbnail grids,
+  sliders, reset buttons, and macOS-style toggles.
+- The timeline should remain visually simple: visible-timeline dropdown,
+  centered transport, compact edit/zoom controls, one gold clip lane, and a
+  single purple zoom lane reading "Click or drag to add zoom on cursor".
+
 ---
 
 ## Export System

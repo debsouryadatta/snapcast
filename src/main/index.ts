@@ -3,16 +3,18 @@ import {
   BrowserWindow,
   desktopCapturer,
   ipcMain,
-  net,
   protocol,
   screen,
   session,
   shell,
   systemPreferences
 } from 'electron'
+import { createReadStream } from 'node:fs'
+import fs from 'node:fs/promises'
 import path from 'node:path'
 import { performance } from 'node:perf_hooks'
-import { fileURLToPath, pathToFileURL } from 'node:url'
+import { Readable } from 'node:stream'
+import { fileURLToPath } from 'node:url'
 import { SNAPCAST_MEDIA_PROTOCOL, mediaUrlToFilePath } from './media/mediaProtocol'
 import { getProjectWaveform } from './media/waveform'
 import { savePhase0ProjectBundle } from './projects/projectBundle'
@@ -34,6 +36,9 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url))
 
 let mainWindow: BrowserWindow | null = null
 let preferredSource: PreferredSourceRequest | null = null
+
+app.setName('Snapcast')
+app.setPath('userData', path.join(app.getPath('appData'), 'snapcast'))
 
 protocol.registerSchemesAsPrivileged([
   {
@@ -226,9 +231,10 @@ function createWindow(): void {
   mainWindow = new BrowserWindow({
     width: 1280,
     height: 820,
-    minWidth: 1080,
-    minHeight: 720,
+    minWidth: 960,
+    minHeight: 680,
     title: 'Snapcast',
+    frame: process.platform !== 'darwin',
     backgroundColor: '#101114',
     show: false,
     webPreferences: {
@@ -282,9 +288,7 @@ async function setupMediaProtocolHandler(): Promise<void> {
         return new Response('Not found', { status: 404 })
       }
 
-      return net.fetch(pathToFileURL(filePath).toString(), {
-        headers: request.headers
-      })
+      return createMediaFileResponse(filePath, request)
     } catch (error) {
       const message = error instanceof Error ? error.message : 'Media request failed.'
       return new Response(message, { status: 404 })
@@ -292,7 +296,115 @@ async function setupMediaProtocolHandler(): Promise<void> {
   })
 }
 
+async function createMediaFileResponse(filePath: string, request: Request): Promise<Response> {
+  const stats = await fs.stat(filePath)
+  if (!stats.isFile()) {
+    return new Response('Not found', { status: 404 })
+  }
+
+  const headers = new Headers({
+    'Accept-Ranges': 'bytes',
+    'Cache-Control': 'no-store',
+    'Content-Type': mediaContentType(filePath)
+  })
+
+  if (request.method === 'HEAD') {
+    headers.set('Content-Length', String(stats.size))
+    return new Response(null, { headers })
+  }
+
+  const range = parseByteRange(request.headers.get('range'), stats.size)
+  if (request.headers.has('range') && !range) {
+    return new Response(null, {
+      status: 416,
+      headers: new Headers({
+        'Content-Range': `bytes */${stats.size}`
+      })
+    })
+  }
+
+  const start = range?.start ?? 0
+  const end = range?.end ?? Math.max(stats.size - 1, 0)
+  const contentLength = Math.max(end - start + 1, 0)
+  headers.set('Content-Length', String(contentLength))
+
+  if (range) {
+    headers.set('Content-Range', `bytes ${start}-${end}/${stats.size}`)
+  }
+
+  return new Response(Readable.toWeb(createReadStream(filePath, { start, end })) as ReadableStream, {
+    status: range ? 206 : 200,
+    headers
+  })
+}
+
+function parseByteRange(
+  rangeHeader: string | null,
+  fileSize: number
+): { start: number; end: number } | null {
+  if (!rangeHeader || fileSize <= 0) return null
+
+  const match = /^bytes=(\d*)-(\d*)$/.exec(rangeHeader)
+  if (!match) return null
+
+  const [, startValue, endValue] = match
+  if (!startValue && !endValue) return null
+
+  if (!startValue) {
+    const suffixLength = Number(endValue)
+    if (!Number.isFinite(suffixLength) || suffixLength <= 0) return null
+    return {
+      start: Math.max(fileSize - suffixLength, 0),
+      end: fileSize - 1
+    }
+  }
+
+  const start = Number(startValue)
+  const end = endValue ? Number(endValue) : fileSize - 1
+  if (!Number.isFinite(start) || !Number.isFinite(end) || start < 0 || start >= fileSize || end < start) {
+    return null
+  }
+
+  return {
+    start,
+    end: Math.min(end, fileSize - 1)
+  }
+}
+
+function mediaContentType(filePath: string): string {
+  switch (path.extname(filePath).toLowerCase()) {
+    case '.webm':
+      return 'video/webm'
+    case '.mp4':
+      return 'video/mp4'
+    case '.mov':
+      return 'video/quicktime'
+    case '.m4a':
+      return 'audio/mp4'
+    case '.mp3':
+      return 'audio/mpeg'
+    case '.wav':
+      return 'audio/wav'
+    default:
+      return 'application/octet-stream'
+  }
+}
+
 function setupIpc(): void {
+  ipcMain.handle('window:close', () => {
+    BrowserWindow.getFocusedWindow()?.close()
+  })
+
+  ipcMain.handle('window:minimize', () => {
+    BrowserWindow.getFocusedWindow()?.minimize()
+  })
+
+  ipcMain.handle('window:toggle-fullscreen', () => {
+    const window = BrowserWindow.getFocusedWindow()
+    if (!window) return
+    window.setFullScreen(!window.isFullScreen())
+  })
+
   ipcMain.handle('runtime:get-versions', () => ({
     electron: process.versions.electron,
     chrome: process.versions.chrome,

@@ -14,8 +14,8 @@
 
 body {
   margin: 0;
-  min-width: 1080px;
-  min-height: 720px;
+  min-width: 960px;
+  min-height: 680px;
   background:
     radial-gradient(circle at top left, rgba(85, 140, 255, 0.16), transparent 34rem),
     linear-gradient(135deg, #101114 0%, #16181d 48%, #101114 100%);

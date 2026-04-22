@@ -17,6 +17,9 @@ import type {
 } from '../shared/types'
 
 const api = {
+  closeWindow: (): Promise<void> => invoke('window:close'),
+  minimizeWindow: (): Promise<void> => invoke('window:minimize'),
+  toggleWindowFullscreen: (): Promise<void> => invoke('window:toggle-fullscreen'),
   getRuntimeVersions: (): Promise<RuntimeVersions> => invoke('runtime:get-versions'),
   getPermissionStatus: (): Promise<PermissionStatusSnapshot> =>
     invoke('permissions:get-status'),

@@ -351,6 +351,7 @@ Goal: make recorded projects playable and editable at a basic level.
 - [x] Play video.
 - [x] Pause video.
 - [x] Seek video.
+- [x] Serve local project media through a range-aware playback protocol.
 - [x] Show current time.
 - [x] Show duration.
 - [x] Handle missing media file.
@@ -425,22 +426,22 @@ Goal: render polished visuals in preview using the same math export will use.
 - [ ] Add solid color background.
 - [ ] Add gradient background.
 - [ ] Add image background.
-- [ ] Add bundled wallpaper background.
-- [ ] Add background blur if feasible.
-- [ ] Add random background picker if assets exist.
+- [x] Add bundled wallpaper background UI.
+- [x] Add background blur preview control.
+- [x] Add random background picker UI.
 - [ ] Persist background settings.
 
 ### 4.3 Screen Layer Renderer
 
-- [ ] Draw source video into screen layer.
-- [ ] Add padding.
-- [ ] Add rounded corners.
+- [x] Draw source video into screen layer.
+- [x] Add padding preview control.
+- [x] Add rounded corners preview control.
 - [ ] Add crop support foundation.
-- [ ] Add shadow.
-- [ ] Add inset/border.
+- [x] Add shadow.
+- [x] Add inset/border.
 - [ ] Prevent black edges during transforms.
 - [ ] Clamp screen layer inside canvas.
-- [ ] Persist screen layer settings.
+- [x] Persist screen layer padding and rounded corner settings.
 
 ### 4.4 Render Architecture
 
@@ -455,13 +456,31 @@ Goal: render polished visuals in preview using the same math export will use.
 ### 4.5 Canvas Settings Panel
 
 - [ ] Build aspect ratio segmented control.
-- [ ] Build background picker.
-- [ ] Build padding slider.
-- [ ] Build rounded corner slider.
+- [x] Build screenshot-matched Background inspector shell.
+- [x] Build background picker.
+- [x] Build padding slider.
+- [x] Build rounded corner slider.
 - [ ] Build shadow controls.
 - [ ] Build inset controls.
-- [ ] Add reset buttons.
+- [x] Add reset buttons.
 - [ ] Add preset-ready state shape.
+
+### 4.5a Screen Studio Screenshot Editor Shell
+
+- [x] Replace generic editor layout with Screen Studio-like top chrome.
+- [x] Add center-left preview composition with Auto, Crop, and Mask controls.
+- [x] Add icon-only inspector rail between preview and settings.
+- [x] Add Background inspector matching the provided screenshots.
+- [x] Add Cursor inspector matching the provided screenshots.
+- [x] Add Camera inspector matching the provided screenshots.
+- [x] Add Audio inspector matching the provided screenshots.
+- [x] Simplify the bottom timeline to one gold clip lane plus zoom lane.
+- [x] Add an authoritative editor CSS layer for consistent control sizing and spacing.
+- [x] Disable unfinished editor actions instead of leaving inert active-looking buttons.
+- [x] Wire preview visibility and playback-rate controls to real preview state.
+- [ ] Hook Export button to the real export pipeline.
+- [ ] Connect Camera inspector to captured webcam media.
+- [ ] Connect background audio picker to imported audio files.
 
 ### 4.6 Phase 4 Exit Gate
 
@@ -560,13 +579,13 @@ Goal: draw a smooth, readable cursor overlay.
 
 ### 6.3 Cursor Controls
 
-- [ ] Add cursor size slider.
+- [x] Add cursor size slider.
 - [ ] Add smoothing amount setting.
-- [ ] Add hide cursor toggle.
-- [ ] Add idle-hide toggle.
+- [x] Add hide cursor toggle.
+- [x] Add idle-hide toggle.
 - [ ] Add idle timeout setting.
-- [ ] Add loop cursor position toggle.
-- [ ] Persist cursor settings.
+- [x] Add loop cursor position toggle.
+- [x] Persist cursor size, hide, idle-hide, and loop settings.
 
 ### 6.4 Cursor Edge Cases
 
@@ -771,11 +790,11 @@ Goal: close the most important Screen Studio parity gaps after MVP.
 - [ ] Record camera stream.
 - [ ] Sync camera stream with screen recording.
 - [ ] Draw camera overlay in render graph.
-- [ ] Add camera size control.
-- [ ] Add camera position control.
-- [ ] Add camera roundness control.
-- [ ] Add mirror toggle.
-- [ ] Add hide camera toggle.
+- [x] Add camera size control UI.
+- [x] Add camera position control UI.
+- [x] Add camera roundness control UI.
+- [x] Add mirror toggle UI.
+- [x] Add hide camera toggle UI.
 - [ ] Export camera overlay.
 
 ### 9.3 Captions And Transcripts
