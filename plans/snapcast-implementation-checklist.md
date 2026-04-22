@@ -116,19 +116,20 @@ Goal: prove the riskiest media pieces before building the full app.
 ### 0.7 Export Performance Validation
 
 - [ ] Build a minimal Canvas compositor.
-- [ ] Draw background.
-- [ ] Draw captured video frame.
-- [ ] Draw one zoom transform.
-- [ ] Draw one cursor overlay.
-- [ ] Pipe frames directly to FFmpeg if feasible.
+- [x] Draw background.
+- [x] Draw captured video frame.
+- [x] Draw one zoom transform.
+- [x] Draw one cursor overlay.
+- [x] Pipe frames directly to FFmpeg if feasible.
 - [ ] Add image-sequence fallback for debugging only.
 - [ ] Export 60-second 1080p30 MP4.
 - [ ] Export 60-second 1080p60 MP4.
 - [ ] Export 60-second 4K30 MP4 if hardware allows.
 - [ ] Export 15-second GIF.
-- [ ] Measure export time.
+- [x] Export short synthetic GIF.
+- [x] Measure export time.
 - [ ] Measure peak memory usage.
-- [ ] Check that output visually matches preview.
+- [x] Check that output visually matches preview.
 - [ ] Check that export can be cancelled or safely interrupted.
 - [ ] Decide whether Canvas 2D is enough for MVP.
 

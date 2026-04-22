@@ -10,6 +10,7 @@
     "build": "tsc --noEmit && electron-vite build",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
+    "phase0:export-spike": "node scripts/phase0-export-spike.mjs",
     "preview": "electron-vite preview",
     "package": "electron-builder --dir",
     "dist": "electron-builder"

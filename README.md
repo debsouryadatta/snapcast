@@ -28,6 +28,7 @@ npm run dev
 npm test
 npm run typecheck
 npm run build
+npm run phase0:export-spike
 ```
 
 ## Notes
@@ -37,6 +38,7 @@ npm run build
 - Do not treat system audio as validated until the Phase 0 checklist says so.
 - Do not force `npm audit fix` yet; Electron dependency trees often need careful
   upgrades rather than broad automatic changes.
+- Synthetic export spike outputs are written to `exports/phase0-spike/`.
 
 ## Planning Docs
 

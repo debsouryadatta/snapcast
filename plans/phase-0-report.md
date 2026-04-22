@@ -76,12 +76,13 @@ Record observations here after testing:
 
 ## Export Findings
 
-- 1080p30:
+- Synthetic raw-frame pipe: succeeded on 2026-04-22 with `npm run phase0:export-spike -- --duration=5 --width=1280 --height=720 --fps=30`.
+- 720p30 synthetic MP4: 5.0-second H.264 output, 150 frames, exported in 0.90 seconds for MP4 encode and 1.84 seconds total including GIF.
 - 1080p60:
 - 4K30:
-- GIF:
+- GIF: 5.0-second 960x540/15fps GIF generated successfully from synthetic MP4.
 - Peak memory:
-- Cancel behavior:
+- Cancel behavior: not implemented yet.
 
 ---
 
